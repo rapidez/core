@@ -20,7 +20,8 @@
                                     class="items-baseline flex text-base/5"
                                     :class="item.isRefined ? 'text' : 'text-muted hover:text'"
                                 >
-                                    <span>@{{ htmlDecode(item.label) }}</span>
+                                    <span v-if="filter.html" v-html="item.label"></span>
+                                    <span v-else>@{{ item.label }}</span>
                                     <span class="block ml-0.5 text-xs" data-testid="listing-filter-count">
                                         (@{{ item.count }})
                                     </span>
