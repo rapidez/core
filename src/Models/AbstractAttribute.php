@@ -2,6 +2,7 @@
 
 namespace Rapidez\Core\Models;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Query\JoinClause;
@@ -9,7 +10,7 @@ use Illuminate\Support\Arr;
 use Rapidez\Core\Models\Scopes\AttributeOptionsScope;
 use Rapidez\Core\Models\Scopes\ForCurrentStoreWithoutLimitScope;
 
-class AbstractAttribute extends Model
+class AbstractAttribute extends Model implements Htmlable
 {
     protected $casts = [
         'option_values' => 'array',
@@ -71,7 +72,7 @@ class AbstractAttribute extends Model
                     return $val;
                 }
 
-                return e(htmlspecialchars_decode($val), false);
+                return html_entity_decode($val, ENT_QUOTES | ENT_HTML5);
             })->all();
 
             // NOTE: doing it this way properly returns null when there are no values
@@ -90,6 +91,19 @@ class AbstractAttribute extends Model
                 ? implode(', ', iterator_to_array($this->value))
                 : $this->value;
         });
+    }
+
+    public function toHtml(): string
+    {
+        if ($this->is_html_allowed_on_front) {
+            return (string) $this->label;
+        }
+
+        $value = $this->value;
+
+        return is_iterable($value)
+            ? implode(', ', array_map(fn ($val) => e($val), iterator_to_array($value)))
+            : e($value);
     }
 
     public function __toString(): string
