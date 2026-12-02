@@ -242,8 +242,9 @@ export default {
             }
         },
 
-        routeToState(routeState) {
-            routeState = Object.fromEntries(
+        // Transform Reactivesearch route filters to Instantsearch format.
+        legacyRouteToState(routeState) {
+            return Object.fromEntries(
                 Object.entries(routeState).map(([key, values]) => {
                     if (typeof values !== 'string' && values.length !== 1) {
                         return [key, values]
@@ -251,7 +252,7 @@ export default {
 
                     let val = Array.isArray(values) ? values[0] : values
 
-                    if (!val.startsWith('[') || !val.endsWith(']')) {
+                    if (typeof val !== 'string' || !val.startsWith('[') || !val.endsWith(']')) {
                         return [key, values]
                     }
 
@@ -266,6 +267,10 @@ export default {
                     return [key, values]
                 }),
             )
+        },
+
+        routeToState(routeState) {
+            routeState = this.legacyRouteToState(routeState)
 
             let ranges = Object.fromEntries(Object.entries(routeState).filter(([key]) => this.rangeAttributes.includes(key)))
 
