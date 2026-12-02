@@ -269,7 +269,6 @@ export default {
         async setDefaultOptions() {
             if (
                 !window.config.add_to_cart?.auto_select_configurable_options ||
-                !window.config.product?.super_attributes ||
                 !this.product?.super_attributes
             ) {
                 return
@@ -286,11 +285,11 @@ export default {
             })
         },
         async setDefaultCustomSelectedOptions() {
-            if (!window.config.add_to_cart?.auto_select_product_options || !window.config.product?.options) {
+            if (!window.config.add_to_cart?.auto_select_product_options || !this.product?.options) {
                 return
             }
 
-            window.config.product.options.map((option) => {
+            this.product.options.map((option) => {
                 if (!option.is_require || !option.values) {
                     return
                 }
