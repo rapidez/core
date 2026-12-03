@@ -34,7 +34,7 @@
         "rapidez/composer-template-diff-plugin": "^1.0",
         "rapidez/laravel-multi-cache": "^2.1",
         "rapidez/laravel-scout-elasticsearch": "^1.0",
-        "tormjens/eventy": "^0.8"
+        "tormjens/eventy": "~0.8"
     },
     "require-dev": {
         "larastan/larastan": "^3.1",
