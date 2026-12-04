@@ -49,6 +49,10 @@ class Product extends Model
         'media',
         'price',
         'special_price',
+        'price_incl_tax',
+        'price_excl_tax',
+        'special_price_incl_tax',
+        'special_price_excl_tax',
         'url',
         'category_ids',
     ];
@@ -321,6 +325,53 @@ class Product extends Model
 
             return $specialPrice < $this->price ? $specialPrice : null;
         })->shouldCache();
+    }
+
+    protected function taxRate(): Attribute
+    {
+        return Attribute::get(function (): float {
+            $taxClassId = $this->getCustomAttribute('tax_class_id')?->rawValue;
+
+            return config('rapidez.models.tax_calculation', TaxCalculation::class)::getCachedRates()[$taxClassId] ?? 0;
+        })->shouldCache();
+    }
+
+    protected function priceInclTax(): Attribute
+    {
+        return Attribute::get(fn (): ?float => $this->inclTax($this->price))->shouldCache();
+    }
+
+    protected function priceExclTax(): Attribute
+    {
+        return Attribute::get(fn (): ?float => $this->exclTax($this->price))->shouldCache();
+    }
+
+    protected function specialPriceInclTax(): Attribute
+    {
+        return Attribute::get(fn (): ?float => $this->inclTax($this->special_price))->shouldCache();
+    }
+
+    protected function specialPriceExclTax(): Attribute
+    {
+        return Attribute::get(fn (): ?float => $this->exclTax($this->special_price))->shouldCache();
+    }
+
+    protected function inclTax(?float $price): ?float
+    {
+        if ($price === null || Rapidez::config('tax/calculation/price_includes_tax')) {
+            return $price;
+        }
+
+        return round($price * (1 + $this->tax_rate / 100), 2);
+    }
+
+    protected function exclTax(?float $price): ?float
+    {
+        if ($price === null || ! Rapidez::config('tax/calculation/price_includes_tax')) {
+            return $price;
+        }
+
+        return round($price / (1 + $this->tax_rate / 100), 2);
     }
 
     protected function calculatedTierPrices(): Attribute
