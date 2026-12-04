@@ -42,6 +42,7 @@ return [
         'children.*.prices',
         'children.*.price',
         'children.*.special_price',
+        'children.*.tax_rate',
 
         'super_*',
         'review_summary',
