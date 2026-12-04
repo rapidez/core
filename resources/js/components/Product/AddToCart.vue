@@ -348,7 +348,7 @@ export default {
         },
 
         matchingChildren: function () {
-            let children = Object.values(this.product.children).map((child) => child.entity_id)
+            let children = Object.values(this.product.children ?? {}).map((child) => child.entity_id)
             Object.entries(this.options).forEach(([attributeId, optionId]) => {
                 let code = this.product.super_attributes[attributeId].attribute_code
                 let option = this.product[`super_${code}_values`][optionId]
@@ -389,12 +389,12 @@ export default {
                 return product
             }
 
-            if (Object.keys(this.product.children).length == this.matchingChildren.length && this.matchingChildren.length > 1) {
+            if (Object.keys(this.product.children ?? {}).length == this.matchingChildren.length && this.matchingChildren.length > 1) {
                 return product
             }
 
             if (this.matchingChildren.length) {
-                product = Object.values(this.product.children).find((child) => child.entity_id == this.matchingChildren[0])
+                product = Object.values(this.product.children ?? {}).find((child) => child.entity_id == this.matchingChildren[0])
             }
 
             return product
@@ -461,7 +461,7 @@ export default {
                     let superCode = `super_${attribute.attribute_code}`
 
                     // Run the matchingChildren function above, but filter out the current attribute so that it doesn't end up filtering out itself
-                    let matchingOrOwnChildren = Object.values(this.product.children).map((child) => child.entity_id)
+                    let matchingOrOwnChildren = Object.values(this.product.children ?? {}).map((child) => child.entity_id)
                     Object.entries(this.options).forEach(([attributeId, optionId]) => {
                         if (attributeId == currentAttributeId) {
                             return
