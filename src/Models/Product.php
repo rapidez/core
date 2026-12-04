@@ -49,6 +49,7 @@ class Product extends Model
         'media',
         'price',
         'special_price',
+        'tax_rate',
         'url',
         'category_ids',
     ];
@@ -320,6 +321,15 @@ class Product extends Model
             }
 
             return $specialPrice < $this->price ? $specialPrice : null;
+        })->shouldCache();
+    }
+
+    protected function taxRate(): Attribute
+    {
+        return Attribute::get(function (): float {
+            $taxClassId = $this->getCustomAttribute('tax_class_id')?->rawValue;
+
+            return config('rapidez.models.tax_calculation', TaxCalculation::class)::getCachedRates()[$taxClassId] ?? 0;
         })->shouldCache();
     }
 
