@@ -12,6 +12,7 @@ class ProductStock extends Model
     protected $casts = [
         'is_in_stock'    => 'boolean',
         'qty_increments' => 'float',
+        'max_sale_qty'   => 'float',
         'backorders'     => 'integer',
     ];
 
