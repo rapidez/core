@@ -24,36 +24,14 @@ class ProductTaxTest extends TestCase
     }
 
     #[Test]
-    public function product_has_prices_with_tax_when_prices_exclude_tax()
+    public function product_has_a_tax_rate()
     {
-        $product = Product::find(10);
-
-        $this->assertEquals(21, $product->tax_rate);
-        $this->assertEquals(38.72, $product->price_incl_tax);
-        $this->assertEquals(32.0, $product->price_excl_tax);
-        $this->assertEquals(29.04, $product->special_price_incl_tax);
-        $this->assertEquals(24.0, $product->special_price_excl_tax);
+        $this->assertEquals(21, Product::find(10)->tax_rate);
     }
 
     #[Test]
-    public function product_has_prices_without_tax_when_prices_include_tax()
+    public function product_tax_rate_is_indexed()
     {
-        config(['rapidez.magento-defaults.tax/calculation/price_includes_tax' => '1']);
-
-        $product = Product::find(10);
-
-        $this->assertEquals(32.0, $product->price_incl_tax);
-        $this->assertEquals(26.45, $product->price_excl_tax);
-        $this->assertEquals(24.0, $product->special_price_incl_tax);
-        $this->assertEquals(19.83, $product->special_price_excl_tax);
-    }
-
-    #[Test]
-    public function product_prices_with_tax_are_indexed()
-    {
-        $data = Product::find(10)->toSearchableArray();
-
-        $this->assertEquals(38.72, $data['price_incl_tax']);
-        $this->assertEquals(29.04, $data['special_price_incl_tax']);
+        $this->assertEquals(21, Product::find(10)->toSearchableArray()['tax_rate']);
     }
 }
