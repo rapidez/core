@@ -62,8 +62,8 @@ export default {
 
             childSpan: 0,
             sliderSpan: 0,
-            sliderStart: 0,
-            sliderEnd: 0,
+            loopStart: 0,
+            loopEnd: 0,
         }
     },
     mounted() {
@@ -157,8 +157,8 @@ export default {
         },
         updateLoopBounds() {
             if (!this.loop || !this.slides?.length) {
-                this.sliderStart = 0
-                this.sliderEnd = 0
+                this.loopStart = 0
+                this.loopEnd = 0
                 return
             }
 
@@ -166,13 +166,13 @@ export default {
             const lastChild = this.slides[this.slides.length - 1]
 
             if (this.vertical) {
-                this.sliderStart = firstChild.offsetTop
-                this.sliderEnd = lastChild.offsetTop + lastChild.offsetHeight
+                this.loopStart = firstChild.offsetTop
+                this.loopEnd = lastChild.offsetTop + lastChild.offsetHeight
                 return
             }
 
-            this.sliderStart = firstChild.offsetLeft
-            this.sliderEnd = lastChild.offsetLeft + lastChild.offsetWidth
+            this.loopStart = firstChild.offsetLeft
+            this.loopEnd = lastChild.offsetLeft + lastChild.offsetWidth
         },
         handleLoopBoundary() {
             if (!this.loop) {
@@ -180,10 +180,10 @@ export default {
             }
 
             const scrollPosition = this.position
-            if (scrollPosition < this.sliderStart) {
-                this.scrollToPosition(scrollPosition + this.sliderStart, 'instant')
-            } else if (scrollPosition >= this.sliderEnd) {
-                this.scrollToPosition(scrollPosition - this.sliderStart, 'instant')
+            if (scrollPosition < this.loopStart) {
+                this.scrollToPosition(scrollPosition + this.loopStart, 'instant')
+            } else if (scrollPosition >= this.loopEnd) {
+                this.scrollToPosition(scrollPosition - this.loopStart, 'instant')
             }
         },
         autoScroll() {
@@ -236,9 +236,8 @@ export default {
         },
         updateSpan() {
             setTimeout(() => {
-                const isInitial = this.childSpan == 0
+                const slide = this.childSpan == 0 ? 0 : this.currentSlide
 
-                // Batch geometry reads, then sync useScroll so position stays correct after resize.
                 this.updateLoopBounds()
                 this.childSpan = this.vertical
                     ? (this.container?.children[0]?.offsetHeight ?? this.container?.offsetHeight)
@@ -246,7 +245,7 @@ export default {
                 this.sliderSpan = this.vertical ? this.container?.offsetHeight : this.container?.offsetWidth
                 this.resetMeasure()
 
-                this.navigate(isInitial ? 0 : this.currentSlide, 'instant')
+                this.navigate(slide, 'instant')
             })
         },
     },
