@@ -69,6 +69,9 @@ return [
         ['attribute' => 'visibility', 'field' => 'visibility', 'type' => 'numeric'],
     ],
 
+    // Disable fuzziness when the search query contains a number.
+    'exact_numbers' => false,
+
     // The minimum percentage of products that should be available for a filter to be shown.
     // For example, if you have 100 products in the listing and a filter has only 5 products available,
     // the filter will not be shown because it is only available for 5% of the products.
