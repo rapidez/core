@@ -48,6 +48,10 @@ export default {
             type: Boolean,
             default: false,
         },
+        disableProductRedirect: {
+            type: Boolean,
+            default: false,
+        },
     },
 
     data: () => ({
@@ -55,6 +59,7 @@ export default {
         options: {},
         customOptions: {},
         customSelectedOptions: {},
+        extraCartItems: {},
         error: null,
 
         adding: false,
@@ -91,36 +96,31 @@ export default {
                 return
             }
 
+            if (this.adding) {
+                return
+            }
+
             this.added = false
             this.adding = true
             this.error = null
 
-            if (!mask.value) {
-                await refreshMask()
-            }
-
             try {
+                if (!mask.value) {
+                    await refreshMask()
+                }
+
                 let response = await window.magentoGraphQL(
-                    `mutation (
-                        $cartId: String!,
-                        $sku: String!,
-                        $quantity: Float!,
-                        $selected_options: [ID!],
-                        $entered_options: [EnteredOptionInput]
-                    ) { addProductsToCart(cartId: $cartId, cartItems: [{
-                        sku: $sku,
-                        quantity: $quantity,
-                        selected_options: $selected_options,
-                        entered_options: $entered_options
-                    }]) { cart { ...cart } user_errors { code message } } }
+                    `mutation ($cartId: String!, $cartItems: [CartItemInput!]!) {
+                        addProductsToCart(cartId: $cartId, cartItems: $cartItems) {
+                            cart { ...cart }
+                            user_errors { code message }
+                        }
+                    }
 
                     ` + config.fragments.cart,
                     {
-                        sku: this.product.sku,
                         cartId: mask.value,
-                        quantity: this.qty,
-                        selected_options: this.selectedOptions,
-                        entered_options: this.enteredOptions,
+                        cartItems: this.cartItems,
                     },
                 )
 
@@ -158,15 +158,19 @@ export default {
                 }
 
                 if (error?.response) {
-                    const responseData = await error.response.json()
-                    if (GraphQLError.prototype.isPrototypeOf(error) && !(await this.checkResponseForExpiredCart({}, responseData))) {
-                        // If there are errors we may still get a newly updated cart back.
-                        await this.updateCart({}, responseData)
+                    try {
+                        const responseData = await error.response.json()
+                        if (GraphQLError.prototype.isPrototypeOf(error) && !(await this.checkResponseForExpiredCart({}, responseData))) {
+                            // If there are errors we may still get a newly updated cart back.
+                            await this.updateCart({}, responseData)
+                        }
+                    } catch (parseError) {
+                        console.error('Could not parse add-to-cart error response', parseError)
                     }
                 }
+            } finally {
+                this.adding = false
             }
-
-            this.adding = false
         },
 
         calculatePrices: function () {
@@ -259,21 +263,26 @@ export default {
             return addition
         },
         async setDefaultOptions() {
-            if (!window.config.add_to_cart?.auto_select_configurable_options || !window.config.product?.super_attributes) {
+            if (!window.config.add_to_cart?.auto_select_configurable_options || !this.product?.super_attributes) {
                 return
             }
             // We do not loop and use the values of enabledOptions directly.
             // This is on purpose in order to force recalculations of enabledOptions to be considered.
-            Object.keys(this.enabledOptions).map((attributeKey) => {
-                this.options[attributeKey] = this.enabledOptions[attributeKey].find(Boolean)
+            Object.entries(this.product.super_attributes).forEach(([attributeId, attribute]) => {
+                let value = this.enabledOptions[`super_${attribute.attribute_code}`]?.find(Boolean)
+                if (value === undefined) {
+                    return
+                }
+
+                this.options[attributeId] = value
             })
         },
         async setDefaultCustomSelectedOptions() {
-            if (!window.config.add_to_cart?.auto_select_product_options || !window.config.product?.options) {
+            if (!window.config.add_to_cart?.auto_select_product_options || !this.product?.options) {
                 return
             }
 
-            window.config.product.options.map((option) => {
+            this.product.options.map((option) => {
                 if (!option.is_require || !option.values) {
                     return
                 }
@@ -293,7 +302,7 @@ export default {
                     return
                 }
 
-                this.options[key] = values[0]
+                this.options[key] = values.at(-1)
             })
         },
         async setOptionsFromRefinements() {
@@ -325,14 +334,36 @@ export default {
 
     computed: {
         currentThumbnail: function () {
-            return this.simpleProduct?.thumbnail || this.simpleProduct?.images?.[0] || this.product?.thumbnail
+            return this.simpleProduct?.thumbnail || this.images[0] || this.product?.thumbnail
+        },
+
+        hoverImage: function () {
+            // Can't have a second image if there are no images
+            if (!this.currentThumbnail || !this.images.length) {
+                return null
+            }
+
+            // Return the second image if the thumbnail is also the first image
+            if (this.currentThumbnail == this.images[0]) {
+                return this.images[1] ?? null
+            }
+
+            // Otherwise, return the first image because the thumbnail is something else
+            return this.images[0]
+        },
+
+        images: function () {
+            return this.simpleProduct?.media?.filter((media) => media.media_type == 'image')?.map((media) => media.image) ?? []
         },
 
         matchingChildren: function () {
-            let children = Object.values(this.product.children).map((child) => child.entity_id)
+            let children = Object.values(this.product.children ?? {}).map((child) => child.entity_id)
             Object.entries(this.options).forEach(([attributeId, optionId]) => {
-                let code = this.product.super_attributes[attributeId].attribute_code
-                let option = this.product[`super_${code}_values`][optionId]
+                let code = this.product.super_attributes?.[attributeId]?.attribute_code
+                let option = this.product[`super_${code}_values`]?.[optionId]
+                if (!option) {
+                    return
+                }
 
                 // Subtract all children that don't fit this option
                 children = children.filter((child) => option.children.some((optionChild) => optionChild == child))
@@ -345,6 +376,10 @@ export default {
         },
 
         shouldRedirectToProduct: function () {
+            if (this.disableProductRedirect) {
+                return false
+            }
+
             // Never redirect if we're already on the product page
             if (window.location.pathname === this.product.url) {
                 return false
@@ -370,12 +405,12 @@ export default {
                 return product
             }
 
-            if (Object.keys(this.product.children).length == this.matchingChildren.length && this.matchingChildren.length > 1) {
+            if (Object.keys(this.product.children ?? {}).length == this.matchingChildren.length && this.matchingChildren.length > 1) {
                 return product
             }
 
             if (this.matchingChildren.length) {
-                product = Object.values(this.product.children).find((child) => child.entity_id == this.matchingChildren[0])
+                product = Object.values(this.product.children ?? {}).find((child) => child.entity_id == this.matchingChildren[0])
             }
 
             return product
@@ -385,7 +420,10 @@ export default {
             let selectedOptions = []
 
             Object.entries(this.options).forEach(([optionId, optionValue]) => {
-                let attributeId = this.product.super_attributes[optionId].attribute_id
+                let attributeId = this.product.super_attributes?.[optionId]?.attribute_id
+                if (!attributeId || optionValue === undefined || optionValue === null) {
+                    return
+                }
                 selectedOptions.push(btoa('configurable/' + attributeId + '/' + optionValue))
             })
 
@@ -424,19 +462,34 @@ export default {
             return enteredOptions
         },
 
+        cartItems: function () {
+            return [
+                {
+                    sku: this.product.sku,
+                    quantity: this.qty,
+                    selected_options: this.selectedOptions,
+                    entered_options: this.enteredOptions,
+                },
+                ...Object.values(this.extraCartItems).filter((item) => item?.sku && Number(item.quantity) > 0),
+            ]
+        },
+
         disabledOptions: function () {
             return Object.fromEntries(
                 Object.entries(this.product.super_attributes).map(([currentAttributeId, attribute]) => {
                     let superCode = `super_${attribute.attribute_code}`
 
                     // Run the matchingChildren function above, but filter out the current attribute so that it doesn't end up filtering out itself
-                    let matchingOrOwnChildren = Object.values(this.product.children).map((child) => child.entity_id)
+                    let matchingOrOwnChildren = Object.values(this.product.children ?? {}).map((child) => child.entity_id)
                     Object.entries(this.options).forEach(([attributeId, optionId]) => {
                         if (attributeId == currentAttributeId) {
                             return
                         }
-                        let code = this.product.super_attributes[attributeId].attribute_code
-                        let option = this.product[`super_${code}_values`][optionId]
+                        let code = this.product.super_attributes[attributeId]?.attribute_code
+                        let option = this.product[`super_${code}_values`]?.[optionId]
+                        if (!option) {
+                            return
+                        }
 
                         matchingOrOwnChildren = matchingOrOwnChildren.filter((child) =>
                             option.children.some((optionChild) => optionChild == child),
@@ -492,13 +545,16 @@ export default {
             // Filter out non-matching customer group and calculate price for percentage types.
             const tierPrices =
                 this.product?.tier_prices
-                    ?.filter?.((price) => price.all_groups || price.customer_group_id === Number(user.value?.group_id))
+                    ?.filter?.((price) => price.all_groups || price.customer_group_id === Number(user.value?.group_id ?? 0))
                     ?.map?.((tier_price) => {
                         const tier_price_copy = reactive({ ...tier_price })
                         tier_price_copy.qty = tier_price_copy.qty * 1
                         if (tier_price_copy.percentage_value === null) {
                             tier_price_copy.value = tier_price_copy.value * 1
-                            tier_price_copy.percentage_value = Math.ceil(100 - (tier_price_copy.value * 100) / this.product.price)
+                            tier_price_copy.percentage_value = Math.round(100 - (tier_price_copy.value * 100) / this.product.price)
+                            if (tier_price_copy.percentage_value == 0 && tier_price_copy.value < this.product.price) {
+                                tier_price_copy.percentage_value = 1
+                            }
                             return tier_price_copy
                         }
                         tier_price_copy.percentage_value = tier_price_copy.percentage_value * 1
@@ -521,12 +577,6 @@ export default {
                     window.$emit('product-super-attribute-change', newProduct)
                 }
             },
-        },
-        superRefinements: {
-            handler(refinements) {
-                this.setOptionsFromRefinements()
-            },
-            deep: true,
         },
         customOptions: {
             handler() {

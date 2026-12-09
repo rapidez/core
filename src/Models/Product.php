@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Rapidez\Core\Enums\Backorders;
 use Rapidez\Core\Enums\EntityType;
 use Rapidez\Core\Enums\ReviewEntityType;
 use Rapidez\Core\Facades\Rapidez;
@@ -158,7 +159,11 @@ class Product extends Model
             config('rapidez.models.product_stock'),
             'entity_id',
             'product_id',
-        );
+        )->withDefault([
+            'is_in_stock'    => false,
+            'backorders'     => Backorders::No->value,
+            'qty_increments' => 1,
+        ]);
     }
 
     public function options(): HasMany
@@ -329,7 +334,12 @@ class Product extends Model
             $tierPrices = $this->tierPrices
                 ->filter(fn ($tierPrice) => $tierPrice->all_groups && $tierPrice->qty > 1)
                 ->map(function ($tierPrice) {
-                    $tierPrice->percentage_value ??= ceil(100 - ($tierPrice->value * 100) / $this->price);
+                    if ($tierPrice->percentage_value === null) {
+                        $tierPrice->percentage_value = round(100 - ($tierPrice->value * 100) / $this->price);
+                        if ($tierPrice->percentage_value == 0 && $tierPrice->value < $this->price) {
+                            $tierPrice->percentage_value = 1;
+                        }
+                    }
                     $tierPrice->value = $tierPrice->value > 0 ? $tierPrice->value * 1 : $this->price - ($this->price * $tierPrice->percentage_value) / 100;
 
                     return $tierPrice;
