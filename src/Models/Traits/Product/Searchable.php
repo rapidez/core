@@ -53,27 +53,14 @@ trait Searchable
             ->pluck($this->getCustomAttributeCode())
             ->toArray();
 
-        $resultAttributes = config('rapidez.searchkit.result_attributes');
-
         // Attributes prefixed with `children.*.` define which (optionally nested, e.g.
         // `stock.is_in_stock`) attributes are kept on each child, instead of every
         // attribute of the parent being exposed on them as well.
-        $childAttributePaths = collect($resultAttributes)
-            ->filter(fn (string $code) => str_starts_with($code, 'children.*.'))
-            ->map(fn (string $code) => Str::after($code, 'children.*.'))
-            ->values()
-            ->toArray();
+        [$childAttributePaths, $resultAttributes] = collect(config('rapidez.searchkit.result_attributes'))
+            ->partition(fn (string $code) => str_starts_with($code, 'children.*.'));
 
-        $childAttributeCodes = collect($childAttributePaths)
-            ->map(fn (string $path) => Str::before($path, '.'))
-            ->unique()
-            ->values()
-            ->toArray();
-
-        $resultAttributes = collect($resultAttributes)
-            ->reject(fn (string $code) => str_starts_with($code, 'children.*.'))
-            ->values()
-            ->toArray();
+        $childAttributePaths = $childAttributePaths->map(fn (string $code) => Str::after($code, 'children.*.'));
+        $childAttributeCodes = $childAttributePaths->map(fn (string $path) => Str::before($path, '.'))->unique();
 
         $attributeCodes = [
             'entity_id',
@@ -98,10 +85,10 @@ trait Searchable
             // Restricting the visible attributes on the children avoids computing
             // relations and appends we don't index. Eloquent doesn't support
             // wildcards there, so don't restrict them when one is used.
-            if (! $childAttributeCodes) {
+            if ($childAttributeCodes->isEmpty()) {
                 $this->children->each->mergeVisible($attributeCodes);
-            } elseif (! collect($childAttributeCodes)->contains(fn (string $code) => str_contains($code, '*'))) {
-                $this->children->each->mergeVisible($childAttributeCodes);
+            } elseif (! $childAttributeCodes->contains(fn (string $code) => str_contains($code, '*'))) {
+                $this->children->each->mergeVisible($childAttributeCodes->all());
             }
         }
 
@@ -115,9 +102,9 @@ trait Searchable
 
         // `mergeVisible` only restricts relations/appends; custom EAV attributes are always
         // added by `HasToArrayData`, so explicitly strip those back down on the children too.
-        if ($childAttributePaths && ! empty($data['children'])) {
+        if ($childAttributePaths->isNotEmpty() && ! empty($data['children'])) {
             $data['children'] = collect($data['children'])
-                ->map(fn (array $child) => static::onlyPaths($child, $childAttributePaths))
+                ->map(fn (array $child) => static::onlyPaths($child, $childAttributePaths->all()))
                 ->all();
         }
 
