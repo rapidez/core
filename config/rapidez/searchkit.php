@@ -32,12 +32,17 @@ return [
         'url',
         'stock',
 
-        // Used child attributes in listings
+        // Used child attributes in listings. When any `children.*.` attribute
+        // is configured, only these are indexed on the children, so add
+        // any other child attribute you need here. Wildcards are supported,
+        // e.g. `children.*.super_*`. Replace these with `children`
+        // to index and return all child attributes.
         'children.*.entity_id',
         'children.*.sku',
         'children.*.name',
         'children.*.stock.is_in_stock',
         'children.*.thumbnail',
+        'children.*.media',
         'children.*.prices',
         'children.*.price',
         'children.*.special_price',
