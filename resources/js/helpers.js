@@ -59,8 +59,16 @@ window.stripHtmlTags = function (html, safeTags = ['mark']) {
     return html.replace(new RegExp('<(?!/?(?:' + safeTags.join('|') + ')>)(?:.|\n)*?>', 'gm'), '') // Safe tags are only allowed if they have NO attributes
 }
 
+const htmlDecodeTemplate = document.createElement('template')
+
 window.htmlDecode = function (input) {
-    return new DOMParser().parseFromString(input, 'text/html')?.documentElement?.textContent ?? input
+    if (typeof input !== 'string' || !/[&<]/.test(input)) {
+        return input
+    }
+
+    htmlDecodeTemplate.innerHTML = input
+
+    return htmlDecodeTemplate.content.textContent
 }
 
 document.addEventListener('vue:loaded', function (event) {
