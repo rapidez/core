@@ -6,7 +6,7 @@
             v-bind:checked="addToCart.currentTierPrice?.value_id === tierPrice.value_id"
         >
             <span
-                v-text="'@lang('Buy :qty for :price and save :percentage')'.replace(':qty', tierPrice.qty).replace(':price', window.price(tierPrice.value)).replace(':percentage', tierPrice.percentage_value + '%')"
+                v-text="'@lang('Buy :qty for :price and save :percentage')'.replace(':qty', tierPrice.qty).replace(':price', window.price(taxPrice(tierPrice.value, addToCart.simpleProduct.tax_rate, showTax))).replace(':percentage', tierPrice.percentage_value + '%')"
             ></span>
         </x-rapidez::input.radio>
     </div>

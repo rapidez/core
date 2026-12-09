@@ -35,6 +35,7 @@ class ProductController
             'options',
             'price',
             'special_price',
+            'tax_rate',
             'prices',
             'images',
             'media',

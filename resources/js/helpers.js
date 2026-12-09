@@ -31,6 +31,14 @@ window.productSpecialPrice = function (product) {
     return window.productPrice(product) > specialPrice ? specialPrice : null
 }
 
+window.taxPrice = function (price, taxRate, includeTax) {
+    if (config.price_includes_tax == includeTax) {
+        return price
+    }
+
+    return includeTax ? price * (1 + taxRate / 100) : price / (1 + taxRate / 100)
+}
+
 const formatter = new Intl.NumberFormat([(config.locale ?? 'default').replace('_', '-'), 'default'], {
     style: 'currency',
     currency: config.currency ?? 'eur',
@@ -69,6 +77,7 @@ document.addEventListener('vue:loaded', function (event) {
     vue.config.globalProperties.price = window.price
     vue.config.globalProperties.productPrice = window.productPrice
     vue.config.globalProperties.productSpecialPrice = window.productSpecialPrice
+    vue.config.globalProperties.taxPrice = window.taxPrice
     vue.config.globalProperties.sumPrices = window.sumPrices
     vue.config.globalProperties.url = window.url
     vue.config.globalProperties.stripHtmlTags = window.stripHtmlTags
