@@ -188,7 +188,7 @@ class ProductTest extends TestCase
         $firstChild = $data['children'][53];
 
         $this->assertEqualsCanonicalizing(
-            ['entity_id', 'sku', 'name', 'stock', 'thumbnail', 'prices', 'price', 'special_price'],
+            ['entity_id', 'sku', 'name', 'stock', 'thumbnail', 'media', 'prices', 'price', 'special_price'],
             array_keys($firstChild),
             'Child product under product 68 was not indexed with exactly the configured `children.*.` attributes.',
         );
@@ -199,10 +199,53 @@ class ProductTest extends TestCase
             'Child product under product 68 was not indexed with exactly the configured `children.*.stock.*` attributes.',
         );
 
+        $this->assertArrayNotHasKey('size', $firstChild, 'Child product under product 68 got indexed with an attribute that is not configured.');
+
         $this->assertEquals('XS', $data['super_size_values'][166]->label, 'super_size_values on product 68 did not get indexed with the right labels.');
         $this->assertEquals(166, $data['super_size_values'][166]->value, 'super_size_values on product 68 did not get indexed with the right values.');
         $this->assertTrue($data['super_size_values'][166]->children->contains(53), 'super_size_values on product 68 did not get indexed with the right children data.');
 
         $this->assertEquals([49, 52, 56], $data['super_color'], 'super_size on product 68 did not get indexed with the right data.');
+    }
+
+    #[Test]
+    public function product_indexes_child_attributes_with_wildcards()
+    {
+        config()->set('rapidez.searchkit.result_attributes', [
+            'children.*.entity_id',
+            'children.*.stock.*',
+            'children.*.si*',
+        ]);
+
+        $data = Product::find(68)->toSearchableArray();
+        $firstChild = $data['children'][53];
+
+        $this->assertEqualsCanonicalizing(['entity_id', 'stock', 'size'], array_keys($firstChild), 'Wildcard child attributes did not get indexed.');
+        $this->assertEquals('XS', $firstChild['size'], 'Child product under product 68 did not get indexed with the right size.');
+        $this->assertContains('is_in_stock', array_keys($firstChild['stock']), 'Wildcard nested child attributes did not get indexed.');
+        $this->assertGreaterThan(1, count($firstChild['stock']), 'A wildcard should keep all nested child attributes.');
+    }
+
+    #[Test]
+    public function product_indexes_broader_child_paths_over_narrower_ones()
+    {
+        config()->set('rapidez.searchkit.result_attributes', [
+            'children.*.stock.is_in_stock',
+            'children.*.stock',
+        ]);
+
+        $firstChild = Product::find(68)->toSearchableArray()['children'][53];
+
+        $this->assertGreaterThan(1, count($firstChild['stock']), 'The broader `children.*.stock` should keep all stock attributes.');
+    }
+
+    #[Test]
+    public function product_indexes_all_child_attributes_without_child_paths()
+    {
+        config()->set('rapidez.searchkit.result_attributes', ['children']);
+
+        $firstChild = Product::find(68)->toSearchableArray()['children'][53];
+
+        $this->assertEquals('XS', $firstChild['size'], 'Children should keep all attributes when no `children.*.` attributes are configured.');
     }
 }

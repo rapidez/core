@@ -95,7 +95,14 @@ trait Searchable
             ->toArray();
 
         if ($this->relationLoaded('children') && $this->children->count()) {
-            $this->children->each->mergeVisible($childAttributeCodes ?: $attributeCodes);
+            // Restricting the visible attributes on the children avoids computing
+            // relations and appends we don't index. Eloquent doesn't support
+            // wildcards there, so don't restrict them when one is used.
+            if (! $childAttributeCodes) {
+                $this->children->each->mergeVisible($attributeCodes);
+            } elseif (! collect($childAttributeCodes)->contains(fn (string $code) => str_contains($code, '*'))) {
+                $this->children->each->mergeVisible($childAttributeCodes);
+            }
         }
 
         $data = array_filter($this->toArray(), function (string $attributeName) use ($attributeCodes, $wildcardAttributeCodes) {
@@ -125,31 +132,34 @@ trait Searchable
     }
 
     /**
-     * Recursively keep only the given dot-notated paths (e.g. `stock.is_in_stock`) of an array.
+     * Recursively keep only the given dot-notated paths (e.g. `stock.is_in_stock`)
+     * of an array. Path segments may contain wildcards (e.g. `stock.*` or `super_*`)
+     * and a broader path wins over a narrower one, just like `_source` filtering.
      */
     protected static function onlyPaths(array $data, array $paths): array
     {
-        $tree = [];
-        foreach ($paths as $path) {
-            Arr::set($tree, $path, true);
-        }
-
-        return static::pruneToTree($data, $tree);
-    }
-
-    protected static function pruneToTree(mixed $data, array $tree): mixed
-    {
-        if (! is_array($data)) {
-            return $data;
-        }
-
         $result = [];
-        foreach ($tree as $key => $value) {
-            if (! array_key_exists($key, $data)) {
-                continue;
+
+        foreach ($data as $key => $value) {
+            $nestedPaths = [];
+
+            foreach ($paths as $path) {
+                if (! Str::is(Str::before($path, '.'), (string) $key)) {
+                    continue;
+                }
+
+                if (! str_contains($path, '.')) {
+                    $result[$key] = $value;
+
+                    continue 2;
+                }
+
+                $nestedPaths[] = Str::after($path, '.');
             }
 
-            $result[$key] = $value === true ? $data[$key] : static::pruneToTree($data[$key], $value);
+            if ($nestedPaths && is_array($value)) {
+                $result[$key] = static::onlyPaths($value, $nestedPaths);
+            }
         }
 
         return $result;
