@@ -40,7 +40,8 @@
                         <template v-if="false"></template>
                         @include('rapidez::listing.partials.filter.selected.boolean')
                         @include('rapidez::listing.partials.filter.selected.swatch')
-                        <span v-else>@{{ htmlDecode(refinement.label) }}</span>
+                        <span v-else-if="item.filter.html" v-html="refinement.label"></span>
+                        <span v-else>@{{ refinement.label }}</span>
                     </a>
                 </li>
             </template>

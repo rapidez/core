@@ -2,6 +2,7 @@
 
 namespace Rapidez\Core\Models\Traits;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute as AttributeCast;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -243,6 +244,11 @@ trait HasCustomAttributes
     public function raw(string $key): mixed
     {
         return $this->getCustomAttribute($key)?->rawValue ?? null;
+    }
+
+    public function html(string $key): ?Htmlable
+    {
+        return $this->getCustomAttribute($key);
     }
 
     public function label(string $key): ?string

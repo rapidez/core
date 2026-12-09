@@ -49,7 +49,7 @@
                         <div v-for="option in config.cart_attributes">
                             <template v-if="item.product.attribute_values?.[option] && typeof item.product.attribute_values[option].value === 'object'">
                                 @{{ item.product.attribute_values[option].label }}:
-                                <span v-html="item.product.attribute_values[option].value.join(', ')"></span>
+                                <span>@{{ item.product.attribute_values[option].value.join(', ') }}</span>
                             </template>
                         </div>
                         @include('rapidez::cart.item.remove')
