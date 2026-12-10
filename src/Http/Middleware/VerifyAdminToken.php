@@ -15,7 +15,9 @@ class VerifyAdminToken
             $token = base64_decode(substr($token, 7));
         }
 
-        abort_if($request->token !== $token, 401);
+        $requestToken = $request->bearerToken() ?: $request->token;
+
+        abort_if($requestToken !== $token, 401);
 
         return $next($request);
     }
