@@ -57,6 +57,7 @@ class EavAttribute extends Model
                 || $attribute->is_used_for_promo_rules
                 || $attribute->used_in_product_listing
                 || $attribute->used_for_sort_by
+                || $attribute->is_searchable
                 || in_array($attribute->attribute_code, ['status', 'required_options', 'tax_class_id', 'weight']));
         });
     }
