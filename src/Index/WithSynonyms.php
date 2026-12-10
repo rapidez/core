@@ -25,13 +25,10 @@ class WithSynonyms
                         ],
                     ],
                     'analyzer' => [
-                        'default' => [
-                            'filter'    => ['lowercase', 'asciifolding'],
-                            'tokenizer' => 'standard',
-                        ],
                         'synonym' => [
-                            'filter'    => ['lowercase', 'asciifolding', 'synonym'],
-                            'tokenizer' => 'standard',
+                            'char_filter' => ['html_strip'],
+                            'tokenizer'   => 'standard',
+                            'filter'      => ['lowercase', 'asciifolding', 'synonym'],
                         ],
                     ],
                 ],
