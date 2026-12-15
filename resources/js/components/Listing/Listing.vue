@@ -188,7 +188,7 @@ export default {
             return this.baseFilters().concat(extraFilters)
         },
 
-        getQuery(query, search_attributes) {
+        getQuery(query, search_attributes, config) {
             let extraQueries = []
 
             if (this.categoryId) {
@@ -197,7 +197,7 @@ export default {
 
             // __NO_QUERY__ is a temporary band-aid for https://github.com/searchkit/searchkit/pull/1407
             if (query && query !== '__NO_QUERY__') {
-                extraQueries.push(this.relevanceQueryMatch(query, search_attributes, config?.fuzziness))
+                extraQueries.push(this.relevanceQueryMatch(query, search_attributes, config?.fuzziness, config))
             }
 
             return this.query().concat(extraQueries)
