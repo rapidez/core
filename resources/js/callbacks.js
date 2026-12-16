@@ -1,5 +1,5 @@
 import { useEventListener } from '@vueuse/core'
-import { cart, clear as clearCart } from './stores/useCart'
+import { cart, cartWrite, clear as clearCart } from './stores/useCart'
 import { addFetch } from './stores/useFetches'
 import { fillFromGraphqlResponse as updateOrder } from './stores/useOrder'
 import { runAfterPlaceOrderHandlers, runBeforePaymentMethodHandlers, runBeforePlaceOrderHandlers } from './stores/usePaymentHandlers'
@@ -95,6 +95,8 @@ document.addEventListener('vue:loaded', function (event) {
             Object.values(response.data)
                 .map((queryResponse) => (queryResponse && 'cart' in queryResponse ? queryResponse.cart : queryResponse))
                 .findLast((queryResponse) => queryResponse?.is_virtual !== undefined) ?? cart.value
+
+        await cartWrite.catch(() => {})
 
         window.$emit('cart-updated', {
             cart: cart,

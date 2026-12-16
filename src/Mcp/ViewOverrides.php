@@ -6,6 +6,7 @@ use Composer\InstalledVersions;
 use Illuminate\Http\Client\Pool as HttpPool;
 use Illuminate\Http\Client\Response as HttpResponse;
 use Illuminate\Process\Pool as ProcessPool;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -272,7 +273,12 @@ class ViewOverrides
 
     protected function themes(): Collection
     {
-        return $this->themes ??= collect([config('rapidez.frontend.theme'), ...data_get(config('rapidez.stores', []), '*.frontend.theme', [])])
+        return $this->themes ??= collect([
+            config('rapidez.frontend.theme'),
+            ...config('rapidez.frontend.themes', []),
+            ...data_get(config('rapidez.stores', []), '*.frontend.theme', []),
+            ...Arr::flatten(data_get(config('rapidez.stores', []), '*.frontend.themes', [])),
+        ])
             ->filter()
             ->map(fn ($path) => $this->relative($path))
             ->filter()

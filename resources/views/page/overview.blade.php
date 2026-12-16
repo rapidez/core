@@ -1,7 +1,9 @@
 @extends('rapidez::layouts.app')
 
 @section('title', $page->meta_title ?: $page->title)
-@section('description', $page->meta_description)
+@if (filled($page->meta_description))
+    @section('description', $page->meta_description)
+@endif
 
 @section('content')
     <div class="container">

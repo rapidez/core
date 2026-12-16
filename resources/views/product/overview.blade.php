@@ -1,7 +1,9 @@
 @extends('rapidez::layouts.app')
 
 @section('title', $product->meta_title ?: $product->name)
-@section('description', $product->meta_description)
+@if (filled($product->meta_description))
+    @section('description', $product->meta_description)
+@endif
 @section('canonical', url($product->url))
 @include('rapidez::layouts.partials.head.hreflang', ['alternates' => $product->alternates])
 

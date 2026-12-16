@@ -2,6 +2,7 @@
 
 namespace Rapidez\Core\Mcp;
 
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -247,7 +248,12 @@ class VendorOverrides
 
     protected function themes(): Collection
     {
-        return $this->themes ??= collect([config('rapidez.frontend.theme'), ...data_get(config('rapidez.stores', []), '*.frontend.theme', [])])
+        return $this->themes ??= collect([
+            config('rapidez.frontend.theme'),
+            ...config('rapidez.frontend.themes', []),
+            ...data_get(config('rapidez.stores', []), '*.frontend.theme', []),
+            ...Arr::flatten(data_get(config('rapidez.stores', []), '*.frontend.themes', [])),
+        ])
             ->filter()->map(fn ($path) => $this->relative($path))->filter(fn ($path) => is_dir($this->path($path)))->unique()->values();
     }
 
