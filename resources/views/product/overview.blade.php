@@ -33,7 +33,7 @@
                     <div>
                         <div class="border-t pt-5 text-lg font-bold">@lang('Description')</div>
                         <div class="prose text-muted" itemprop="description">
-                            {!! $product->description !!}
+                            {{ $product->description }}
                         </div>
                     </div>
                     <div>
@@ -46,7 +46,7 @@
                             @foreach (\Rapidez\Core\Models\EavAttribute::getCachedCatalog()->where(fn ($attribute) => $attribute->is_visible_on_front) as $attribute)
                                 @if (($value = $product->label($attribute['attribute_code'])))
                                     <dt>{{ $attribute['frontend_label'] }}</dt>
-                                    <dd data-attribute="{{ $attribute['attribute_code'] }}">{!! $value !!}</dd>
+                                    <dd data-attribute="{{ $attribute['attribute_code'] }}">{{ $product->html($attribute['attribute_code']) }}</dd>
                                 @endif
                             @endforeach
                         </dl>

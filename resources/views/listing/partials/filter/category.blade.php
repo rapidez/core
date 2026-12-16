@@ -23,7 +23,7 @@
                                 }"
                                 v-on:click.exact.left.prevent="refine(item.value)"
                             >
-                                <span v-html="item.label"></span>
+                                <span>@{{ item.label }}</span>
                                 <span class="text-xs ml-0.5">(@{{ item.count }})</span>
                             </a>
 
