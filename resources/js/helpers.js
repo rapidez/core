@@ -38,7 +38,7 @@ const formatter = new Intl.NumberFormat([(config.locale ?? 'default').replace('_
 const digits = formatter.resolvedOptions().maximumFractionDigits
 
 window.roundCurrency = function (price) {
-    return Number.parseFloat(price).toFixed(digits)
+    return Number.parseFloat(Number.parseFloat(price).toFixed(digits))
 }
 
 window.sumPrices = function (price1, price2) {
