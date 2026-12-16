@@ -8,4 +8,9 @@
     @endunless
 >
     @includeCached($viewPath, ['complete' => $isRoute])
+    @if ($isRoute)
+        <svg hidden class="hidden">
+            @stack('bladeicons')
+        </svg>
+    @endif
 </turbo-frame>
