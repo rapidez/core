@@ -42,6 +42,7 @@ return [
     'reports/options/enabled'                             => '0',
     'reports/options/product_view_enabled'                => '1',
     'tax/calculation/price_includes_tax'                  => '0',
+    'tax/defaults/country'                                => 'US',
     'tax/display/type'                                    => '1',
     'trans_email/ident_general/email'                     => 'owner@example.com',
     'web/secure/base_url'                                 => '{{unsecure_base_url}}',
