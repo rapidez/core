@@ -8,13 +8,13 @@
         >
             <transition
                 enter-active-class="ease-in-out duration-500"
-                enter-class="opacity-0"
+                enter-from-class="opacity-0"
                 enter-to-class="opacity-100"
                 leave-active-class="ease-in-out duration-500"
-                leave-class="opacity-100"
+                leave-from-class="opacity-100"
                 leave-to-class="opacity-0"
             >
-                <component :is="link ? 'a' : 'div'" :href="link" v-if="show" class="relative flex items-end justify-center pointer-events-none mb-3 sm:items-start sm:justify-end" :class="{ 'pointer-events-none': !link }">
+                <component :is="link ? 'a' : 'div'" :href="link" v-if="show" class="relative flex items-end justify-center mb-3 sm:items-start sm:justify-end" :class="{ 'pointer-events-none': !link }">
 
                     <div class="max-w-sm w-full rounded-lg pointer-events-auto ring-1 ring-emphasis/10 overflow-hidden border" :class="classes">
                         <div class="p-4">

@@ -8,6 +8,7 @@ const cartStorage = useLocalStorage('cart', {}, { serializer: StorageSerializers
 let age = 0
 let currentRefresh = null
 let cartWriteSeq = 0
+export let cartWrite = Promise.resolve()
 
 export const refresh = async function (force = false) {
     if (!mask.value) {
@@ -242,7 +243,7 @@ export const cart = computed({
             mask.value = value.id
         }
 
-        getAttributeValues()
+        cartWrite = getAttributeValues()
             .then((response) => {
                 if (!response?.data?.customAttributeMetadataV2?.items) {
                     value.items = value.items.map((item) => {
