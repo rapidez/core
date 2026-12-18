@@ -70,9 +70,12 @@
                 <template v-else>@{{ price(cart.value.shipping_addresses[0].selected_shipping_method.price_excl_tax.value) }}</template>
             </dd>
         </div>
-        <div v-for="discount in cart.value.prices.discounts" class="border-t pt-3 mt-3">
-            <dt>@{{ discount.label }}</dt>
-            <dd class="text-green-700 font-medium">-@{{ price(discount.amount.value) }}</dd>
+        <div v-if="cart.value.prices.discounts?.length" class="border-t pt-3 mt-3">
+            <dt>
+                @lang('Discount')
+                <template v-if="cart.value.discountTotal.label">(@{{ cart.value.discountTotal.label }})</template>
+            </dt>
+            <dd class="text-green-700 font-medium">-@{{ price(cart.value.discountTotal[showTax ? 'including_tax' : 'excluding_tax']) }}</dd>
         </div>
         <div class="font-bold">
             <dt>@lang('Total')</dt>

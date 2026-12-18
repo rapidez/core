@@ -25,19 +25,20 @@
         </div>
     </template>
 
-    <template v-if="cart.value.fixedProductTaxes?.value">
-        <div v-for="value, label in cart.value.fixed_product_taxes">
+    <template v-if="Object.keys(cart.value.fixedProductTaxes ?? {}).length">
+        <div v-for="value, label in cart.value.fixedProductTaxes">
             <dt>@{{ label }}</dt>
             <dd>@{{ price(value) }}</dd>
         </div>
     </template>
 
-    <template v-if="cart.value.prices?.discounts?.length">
-        <div v-for="discount in cart.value.fixed_product_taxes">
-            <dt>@{{ discount.label }}</dt>
-            <dd>-@{{ price(discount.amount.value) }}</dd>
-        </div>
-    </template>
+    <div v-if="cart.value.prices?.discounts?.length">
+        <dt>
+            @lang('Discount')
+            <template v-if="cart.value.discountTotal.label">(@{{ cart.value.discountTotal.label }})</template>
+        </dt>
+        <dd>-@{{ price(cart.value.discountTotal[showTax ? 'including_tax' : 'excluding_tax']) }}</dd>
+    </div>
 
     <div class="border-t pt-3 mt-3 font-bold">
         <dt>@lang('Total')</dt>

@@ -57,19 +57,20 @@ class ConfigController
             'swatches'                     => $this->getSwatches(),
 
             // Magento config data
-            'currency'             => Rapidez::config('currency/options/default'),
-            'default_country'      => Rapidez::config('general/country/default', 'NL'),
-            'grid_per_page'        => Rapidez::config('catalog/frontend/grid_per_page', 12),
-            'grid_per_page_values' => explode(',', Rapidez::config('catalog/frontend/grid_per_page_values', '12,24,36')),
-            'locale'               => Rapidez::config('general/locale/code', 'en_US'),
-            'price_includes_tax'   => (bool) Rapidez::config('tax/calculation/price_includes_tax'),
-            'recaptcha'            => Rapidez::config('recaptcha_frontend/type_recaptcha_v3/public_key', null, true),
-            'redirect_cart'        => (bool) Rapidez::config('checkout/cart/redirect_to_cart'),
-            'street_lines'         => Rapidez::config('customer/address/street_lines', 2),
-            'show_swatches'        => (bool) Rapidez::config('catalog/frontend/show_swatches_in_product_list'),
-            'show_tax'             => in_array(Rapidez::config('tax/display/type', 1), [2, 3]),
+            'currency'              => Rapidez::config('currency/options/default'),
+            'default_country'       => Rapidez::config('general/country/default', 'NL'),
+            'discount_includes_tax' => (bool) Rapidez::config('tax/calculation/discount_tax'),
+            'grid_per_page'         => Rapidez::config('catalog/frontend/grid_per_page', 12),
+            'grid_per_page_values'  => explode(',', Rapidez::config('catalog/frontend/grid_per_page_values', '12,24,36')),
+            'locale'                => Rapidez::config('general/locale/code', 'en_US'),
+            'price_includes_tax'    => (bool) Rapidez::config('tax/calculation/price_includes_tax'),
+            'recaptcha'             => Rapidez::config('recaptcha_frontend/type_recaptcha_v3/public_key', null, true),
+            'redirect_cart'         => (bool) Rapidez::config('checkout/cart/redirect_to_cart'),
+            'street_lines'          => Rapidez::config('customer/address/street_lines', 2),
+            'show_swatches'         => (bool) Rapidez::config('catalog/frontend/show_swatches_in_product_list'),
+            'show_tax'              => in_array(Rapidez::config('tax/display/type', 1), [2, 3]),
             // Compadre config data
-            'collapsed_attributes' => explode(',', Rapidez::config('rapidez/catalog/collapsed_attributes', '')),
+            'collapsed_attributes'  => explode(',', Rapidez::config('rapidez/catalog/collapsed_attributes', '')),
         ];
     }
 
