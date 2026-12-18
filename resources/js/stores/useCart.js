@@ -327,7 +327,14 @@ export const taxTotal = (cart) => {
 
 export const discountTotal = (cart) => {
     const discounts = cart?.prices?.discounts ?? []
-    const total = { label: discounts.map((discount) => discount.label).filter(Boolean).join(', '), including_tax: 0, excluding_tax: 0 }
+    const total = {
+        label: discounts
+            .map((discount) => discount.label)
+            .filter(Boolean)
+            .join(', '),
+        including_tax: 0,
+        excluding_tax: 0,
+    }
 
     if (!discounts.length) {
         return total
@@ -335,7 +342,10 @@ export const discountTotal = (cart) => {
 
     const discountSum = discounts.reduce((sum, discount) => sum + discount.amount.value, 0)
     const shippingTax = (cart.shipping_addresses ?? []).reduce(
-        (sum, address) => sum + (address?.selected_shipping_method?.price_incl_tax?.value ?? 0) - (address?.selected_shipping_method?.price_excl_tax?.value ?? 0),
+        (sum, address) =>
+            sum +
+            (address?.selected_shipping_method?.price_incl_tax?.value ?? 0) -
+            (address?.selected_shipping_method?.price_excl_tax?.value ?? 0),
         0,
     )
     const discountTax = cart.prices.subtotal_including_tax.value - cart.prices.subtotal_excluding_tax.value + shippingTax - taxTotal(cart)
