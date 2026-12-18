@@ -72,8 +72,10 @@
         </div>
         <div v-if="cart.value.prices.discounts?.length" class="border-t pt-3 mt-3">
             <dt>
-                @lang('Discount')
-                <template v-if="cart.value.discountTotal.label">(@{{ cart.value.discountTotal.label }})</template>
+                <span class="line-clamp-1" v-bind:title="cart.value.discountTotal.label">
+                    @lang('Discount')
+                    <template v-if="cart.value.discountTotal.label">(@{{ cart.value.discountTotal.label }})</template>
+                </span>
             </dt>
             <dd class="text-green-700 font-medium">-@{{ price(cart.value.discountTotal[showTax ? 'including_tax' : 'excluding_tax']) }}</dd>
         </div>
