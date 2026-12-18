@@ -4,6 +4,7 @@ namespace Rapidez\Core\Tests\Feature;
 
 use PHPUnit\Framework\Attributes\Test;
 use Rapidez\Core\Models\Product;
+use Rapidez\Core\Models\ProductPrice;
 use Rapidez\Core\Tests\TestCase;
 
 class ProductPriceTest extends TestCase
@@ -101,5 +102,40 @@ class ProductPriceTest extends TestCase
         $this->assertEquals(24 * 4, $product->getPrice(4), 'Tier price (should be special price) for all groups, qty 4');
         $this->assertEquals(24 * 5, $product->getPrice(5), 'Tier price (should be special price) for all groups, qty 5');
         $this->assertEquals(20 * 12, $product->getPrice(12), 'Tier price for all groups, qty 12');
+    }
+
+    #[Test]
+    public function product_prices_are_keyed_by_customer_group()
+    {
+        $childIds = Product::find(45)->children->keys();
+        ProductPrice::whereIn('entity_id', $childIds->push(45))->where('customer_group_id', 1)->delete();
+
+        $data = Product::find(45)->toArray();
+
+        $this->assertEquals([0, 2, 3], array_keys($data['prices']));
+        foreach ($data['prices'] as $customerGroupId => $price) {
+            $this->assertEquals($customerGroupId, $price['customer_group_id']);
+        }
+
+        foreach ($data['children'] as $child) {
+            $this->assertEquals([0, 2, 3], array_keys($child['prices']));
+            foreach ($child['prices'] as $customerGroupId => $price) {
+                $this->assertEquals($customerGroupId, $price['customer_group_id']);
+            }
+        }
+    }
+
+    #[Test]
+    public function eager_loaded_products_keep_all_their_prices()
+    {
+        $products = Product::whereIn('entity_id', [1, 2, 10])->get();
+
+        $this->assertCount(3, $products);
+        foreach ($products as $product) {
+            $this->assertEquals(
+                ProductPrice::where('entity_id', $product->entity_id)->count(),
+                $product->prices->count(),
+            );
+        }
     }
 }

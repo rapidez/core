@@ -3,8 +3,11 @@
 namespace Rapidez\Core\Models;
 
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Attributes\CollectedBy;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Rapidez\Core\Models\Collections\ProductPriceCollection;
 
+#[CollectedBy(ProductPriceCollection::class)]
 class ProductPrice extends Model
 {
     public $timestamps = false;
