@@ -156,7 +156,7 @@ export default {
                     options['headers']['X-ReCaptcha'] = await this.getReCaptchaToken()
                 }
 
-                let variables = this.data,
+                let variables = { ...this.data },
                     query = this.query
 
                 this.runningVariables = JSON.parse(JSON.stringify(this.data))
