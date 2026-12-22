@@ -2,6 +2,7 @@
 import Client from '@searchkit/instantsearch-client'
 import Searchkit, { RelevanceQueryMatch } from 'searchkit'
 import { instantsearchMiddlewares } from '../../stores/useInstantsearchMiddlewares'
+import { relevanceQueryModifiers } from '../../stores/useRelevanceQueryModifiers'
 import { createInsightsMiddleware } from 'instantsearch.js/es/middlewares/createInsightsMiddleware'
 
 export default {
@@ -61,8 +62,23 @@ export default {
             return instantsearchMiddlewares
         },
 
-        relevanceQueryMatch(query, search_attributes, fuzziness = 'AUTO:4,8') {
-            return RelevanceQueryMatch(query, search_attributes, fuzziness)
+        relevanceQueryMatch(query, search_attributes, fuzziness = 'AUTO:4,8', queryConfig = {}) {
+            if (config.searchkit?.exact_numbers && /\d/.test(query)) {
+                fuzziness = 0
+            }
+
+            const context = {
+                query,
+                search_attributes,
+                fuzziness,
+                indexName: queryConfig?.request?.indexName ?? this.index,
+                config: queryConfig,
+            }
+
+            return relevanceQueryModifiers.reduce(
+                (relevanceQuery, modifier) => modifier(relevanceQuery, context),
+                RelevanceQueryMatch(query, search_attributes, fuzziness),
+            )
         },
     },
     computed: {

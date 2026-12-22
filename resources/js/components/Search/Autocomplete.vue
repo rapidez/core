@@ -152,8 +152,13 @@ export default {
             const config = await InstantSearchMixin.methods.getInstantSearchClientConfig.bind(this).call()
 
             config.getBaseFilters = this.getBaseFilters
+            config.getQuery = this.getQuery
 
             return config
+        },
+
+        getQuery(query, search_attributes, config) {
+            return this.relevanceQueryMatch(query, search_attributes, config?.fuzziness, config)
         },
 
         getBaseFilters() {

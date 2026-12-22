@@ -48,6 +48,10 @@ export default {
             type: Boolean,
             default: false,
         },
+        disableProductRedirect: {
+            type: Boolean,
+            default: false,
+        },
     },
 
     data: () => ({
@@ -259,21 +263,26 @@ export default {
             return addition
         },
         async setDefaultOptions() {
-            if (!window.config.add_to_cart?.auto_select_configurable_options || !window.config.product?.super_attributes) {
+            if (!window.config.add_to_cart?.auto_select_configurable_options || !this.product?.super_attributes) {
                 return
             }
             // We do not loop and use the values of enabledOptions directly.
             // This is on purpose in order to force recalculations of enabledOptions to be considered.
-            Object.keys(this.enabledOptions).map((attributeKey) => {
-                this.options[attributeKey] = this.enabledOptions[attributeKey].find(Boolean)
+            Object.entries(this.product.super_attributes).forEach(([attributeId, attribute]) => {
+                let value = this.enabledOptions[`super_${attribute.attribute_code}`]?.find(Boolean)
+                if (value === undefined) {
+                    return
+                }
+
+                this.options[attributeId] = value
             })
         },
         async setDefaultCustomSelectedOptions() {
-            if (!window.config.add_to_cart?.auto_select_product_options || !window.config.product?.options) {
+            if (!window.config.add_to_cart?.auto_select_product_options || !this.product?.options) {
                 return
             }
 
-            window.config.product.options.map((option) => {
+            this.product.options.map((option) => {
                 if (!option.is_require || !option.values) {
                     return
                 }
@@ -348,10 +357,13 @@ export default {
         },
 
         matchingChildren: function () {
-            let children = Object.values(this.product.children).map((child) => child.entity_id)
+            let children = Object.values(this.product.children ?? {}).map((child) => child.entity_id)
             Object.entries(this.options).forEach(([attributeId, optionId]) => {
-                let code = this.product.super_attributes[attributeId].attribute_code
-                let option = this.product[`super_${code}_values`][optionId]
+                let code = this.product.super_attributes?.[attributeId]?.attribute_code
+                let option = this.product[`super_${code}_values`]?.[optionId]
+                if (!option) {
+                    return
+                }
 
                 // Subtract all children that don't fit this option
                 children = children.filter((child) => option.children.some((optionChild) => optionChild == child))
@@ -364,6 +376,10 @@ export default {
         },
 
         shouldRedirectToProduct: function () {
+            if (this.disableProductRedirect) {
+                return false
+            }
+
             // Never redirect if we're already on the product page
             if (window.location.pathname === this.product.url) {
                 return false
@@ -389,12 +405,12 @@ export default {
                 return product
             }
 
-            if (Object.keys(this.product.children).length == this.matchingChildren.length && this.matchingChildren.length > 1) {
+            if (Object.keys(this.product.children ?? {}).length == this.matchingChildren.length && this.matchingChildren.length > 1) {
                 return product
             }
 
             if (this.matchingChildren.length) {
-                product = Object.values(this.product.children).find((child) => child.entity_id == this.matchingChildren[0])
+                product = Object.values(this.product.children ?? {}).find((child) => child.entity_id == this.matchingChildren[0])
             }
 
             return product
@@ -404,7 +420,10 @@ export default {
             let selectedOptions = []
 
             Object.entries(this.options).forEach(([optionId, optionValue]) => {
-                let attributeId = this.product.super_attributes[optionId].attribute_id
+                let attributeId = this.product.super_attributes?.[optionId]?.attribute_id
+                if (!attributeId || optionValue === undefined || optionValue === null) {
+                    return
+                }
                 selectedOptions.push(btoa('configurable/' + attributeId + '/' + optionValue))
             })
 
@@ -461,13 +480,16 @@ export default {
                     let superCode = `super_${attribute.attribute_code}`
 
                     // Run the matchingChildren function above, but filter out the current attribute so that it doesn't end up filtering out itself
-                    let matchingOrOwnChildren = Object.values(this.product.children).map((child) => child.entity_id)
+                    let matchingOrOwnChildren = Object.values(this.product.children ?? {}).map((child) => child.entity_id)
                     Object.entries(this.options).forEach(([attributeId, optionId]) => {
                         if (attributeId == currentAttributeId) {
                             return
                         }
-                        let code = this.product.super_attributes[attributeId].attribute_code
-                        let option = this.product[`super_${code}_values`][optionId]
+                        let code = this.product.super_attributes[attributeId]?.attribute_code
+                        let option = this.product[`super_${code}_values`]?.[optionId]
+                        if (!option) {
+                            return
+                        }
 
                         matchingOrOwnChildren = matchingOrOwnChildren.filter((child) =>
                             option.children.some((optionChild) => optionChild == child),

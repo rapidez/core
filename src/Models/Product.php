@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Rapidez\Core\Enums\Backorders;
 use Rapidez\Core\Enums\EntityType;
 use Rapidez\Core\Enums\ReviewEntityType;
 use Rapidez\Core\Facades\Rapidez;
@@ -158,7 +159,11 @@ class Product extends Model
             config('rapidez.models.product_stock'),
             'entity_id',
             'product_id',
-        );
+        )->withDefault([
+            'is_in_stock'    => false,
+            'backorders'     => Backorders::No->value,
+            'qty_increments' => 1,
+        ]);
     }
 
     public function options(): HasMany

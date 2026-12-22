@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Laravel\Scout\Searchable as ScoutSearchable;
 use OpenSearch\Client as OpenSearchClient;
+use Rapidez\Core\Index\WithDefaultAnalyzer;
 use Rapidez\Core\Index\WithSynonyms;
 use Rapidez\ScoutElasticSearch\Creator\Helper;
 use Rapidez\ScoutElasticSearch\Creator\ProxyClient;
@@ -67,7 +68,7 @@ trait Searchable
 
     public static function getIndexSettings(): array
     {
-        return static::filter('settings', [...static::indexSettings(), WithSynonyms::class]);
+        return static::filter('settings', [...static::indexSettings(), WithDefaultAnalyzer::class, WithSynonyms::class]);
     }
 
     private static function filter($type, $initialValue): array
