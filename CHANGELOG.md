@@ -1,6 +1,42 @@
 # Changelog 
 
-[Unreleased changes](https://github.com/rapidez/core/compare/5.16.0...5.16.0)
+[Unreleased changes](https://github.com/rapidez/core/compare/5.17.0...5.17.0)
+## [5.17.0](https://github.com/rapidez/core/releases/tag/5.17.0) - 2026-12-15
+
+### Added
+
+- Support extra cart items in add to cart (#1487)
+- Add default analyzer with html_strip (#1509)
+- Make searchable and filterable attributes indexable (#1510)
+
+### Changed
+
+- Limit search query count when there are a lot of them (#1311)
+- Searchkit upgrade (#1498)
+- Relevance query modifier hooks (#1508)
+- Require admin token for signed checkout route (#1455)
+
+### Fixed
+
+- Fix `hits=NaN` in url parameters (#1488)
+- Fix telephone null error (#1492)
+- Allow product redirect to be disabled (#1493)
+- Fix scroll behavior issues (#1465)
+- Fix config unloading on redirects (#1486)
+- Basic backwards compatibility with reactivesearch urls (#1484)
+- Add default to stock relation (#1494)
+- Fallback to attribute label for sorting (#1496)
+- Clear everything on token expiry (#1471)
+- Fix auto select configurable options using wrong option keys (#1483)
+- Cast max_sale_qty to float in model (#1503)
+- Fallback for nullish children (#1504)
+- Flush the frontend cache when the product index mapping changed (#1507)
+- Update Eventy constraint to allow 0.9 (#1502)
+- Slider scroll fix (#1433)
+- Fix SuperLink not extending the Rapidez model (#1512)
+
+
+
 ## [5.16.0](https://github.com/rapidez/core/releases/tag/5.16.0) - 2026-11-24
 
 ### Changed

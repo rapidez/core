@@ -252,7 +252,7 @@ class ConfigController
             ->flatMap(fn ($attribute) => Arr::map(($attribute['directions'] ?? null) ?: ['asc', 'desc'], fn ($direction) => [
                 'label' => trans_fallback(
                     "rapidez::frontend.sorting.{$attribute['code']}.{$direction}",
-                    trans_fallback("rapidez::frontend.{$attribute['code']}", ucfirst($attribute['code'])) . ' ' . trans_fallback("rapidez::frontend.{$direction}", $direction),
+                    trans_fallback("rapidez::frontend.{$attribute['code']}", $attribute['name'] ?? ucfirst($attribute['code'])) . ' ' . trans_fallback("rapidez::frontend.{$direction}", $direction),
                 ),
                 'code'  => $attribute['code'],
                 'field' => $attribute['code'] . (Attribute::hasKeyword($attribute['code']) ? '.keyword' : ''),
