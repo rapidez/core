@@ -62,6 +62,8 @@ export default {
 
             childSpan: 0,
             sliderSpan: 0,
+            loopStart: 0,
+            loopEnd: 0,
         }
     },
     mounted() {
@@ -92,7 +94,7 @@ export default {
                 throttle: 150,
                 idle: 100,
                 eventListenerOptions: { passive: true },
-                behavior: this.scrollBehavior,
+                behavior: () => this.scrollBehavior,
             })
 
             this.scrollX = x
@@ -102,16 +104,11 @@ export default {
             this.resetMeasure = measure
         },
         scrollToPosition(position, behavior = 'smooth') {
-            if (behavior === 'instant') {
-                this.vertical
-                    ? this.slider.scrollTo({ top: position, behavior: 'instant' })
-                    : this.slider.scrollTo({ left: position, behavior: 'instant' })
-                this.resetMeasure()
-                return
-            }
-
             this.scrollBehavior = behavior
             this.position = position
+
+            // Fix: Browsers forcing instant scrolling on smooth scroll behavior don't get an update
+            this.resetMeasure()
         },
         initLoop() {
             if (!this.loop) {
@@ -134,6 +131,8 @@ export default {
                     endClone.dataset.clone = true
                     endClone.dataset.position = 'end'
                 }
+                this.updateLoopBounds()
+                this.resetMeasure()
                 this.handleLoopBoundary()
             })
         },
@@ -151,18 +150,35 @@ export default {
             }
             this.hover = useElementHover(this.$el.nextSibling)
         },
+        updateLoopBounds() {
+            if (!this.loop || !this.slides?.length) {
+                this.loopStart = 0
+                this.loopEnd = 0
+                return
+            }
+
+            const firstChild = this.slides[0]
+            const lastChild = this.slides[this.slides.length - 1]
+
+            if (this.vertical) {
+                this.loopStart = firstChild.offsetTop
+                this.loopEnd = lastChild.offsetTop + lastChild.offsetHeight
+                return
+            }
+
+            this.loopStart = firstChild.offsetLeft
+            this.loopEnd = lastChild.offsetLeft + lastChild.offsetWidth
+        },
         handleLoopBoundary() {
             if (!this.loop) {
                 return
             }
 
-            let scrollPosition = this.position
-            if (scrollPosition < this.sliderStart) {
-                const position = scrollPosition + this.sliderStart
-                this.scrollToPosition(position, 'instant')
-            } else if (scrollPosition >= this.sliderEnd) {
-                const position = scrollPosition - this.sliderStart
-                this.scrollToPosition(position, 'instant')
+            const scrollPosition = this.position
+            if (scrollPosition < this.loopStart) {
+                this.scrollToPosition(scrollPosition + this.loopStart, 'instant')
+            } else if (scrollPosition >= this.loopEnd) {
+                this.scrollToPosition(scrollPosition - this.loopStart, 'instant')
             }
         },
         autoScroll() {
@@ -215,15 +231,16 @@ export default {
         },
         updateSpan() {
             setTimeout(() => {
-                let slide = this.childSpan == 0 ? 0 : this.currentSlide
+                const slide = this.childSpan == 0 ? 0 : this.currentSlide
 
+                this.updateLoopBounds()
                 this.childSpan = this.vertical
                     ? (this.container?.children[0]?.offsetHeight ?? this.container?.offsetHeight)
                     : (this.container?.children[0]?.offsetWidth ?? this.container?.offsetWidth)
+                this.sliderSpan = this.vertical ? this.container?.offsetHeight : this.container?.offsetWidth
+                this.resetMeasure()
 
                 this.navigate(slide, 'instant')
-
-                this.sliderSpan = this.vertical ? this.container?.offsetHeight : this.container?.offsetWidth
             })
         },
     },
@@ -317,18 +334,6 @@ export default {
                 return []
             }
             return this.container.querySelectorAll(':scope > :not([data-clone=true])')
-        },
-        sliderStart() {
-            return this.vertical ? this.slides[0].offsetTop : this.slides[0].offsetLeft
-        },
-        sliderEnd() {
-            let lastChild = this.slides[this.slides.length - 1]
-
-            if (this.vertical) {
-                return lastChild.offsetTop + lastChild.offsetHeight
-            }
-
-            return lastChild.offsetLeft + lastChild.offsetWidth
         },
     },
 }

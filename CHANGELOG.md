@@ -1,6 +1,85 @@
 # Changelog 
 
-[Unreleased changes](https://github.com/rapidez/core/compare/5.13.0...5.13.0)
+[Unreleased changes](https://github.com/rapidez/core/compare/5.17.0...5.17.0)
+## [5.17.0](https://github.com/rapidez/core/releases/tag/5.17.0) - 2026-12-15
+
+### Added
+
+- Support extra cart items in add to cart (#1487)
+- Add default analyzer with html_strip (#1509)
+- Make searchable and filterable attributes indexable (#1510)
+
+### Changed
+
+- Limit search query count when there are a lot of them (#1311)
+- Searchkit upgrade (#1498)
+- Relevance query modifier hooks (#1508)
+- Require admin token for signed checkout route (#1455)
+
+### Fixed
+
+- Fix `hits=NaN` in url parameters (#1488)
+- Fix telephone null error (#1492)
+- Allow product redirect to be disabled (#1493)
+- Fix scroll behavior issues (#1465)
+- Fix config unloading on redirects (#1486)
+- Basic backwards compatibility with reactivesearch urls (#1484)
+- Add default to stock relation (#1494)
+- Fallback to attribute label for sorting (#1496)
+- Clear everything on token expiry (#1471)
+- Fix auto select configurable options using wrong option keys (#1483)
+- Cast max_sale_qty to float in model (#1503)
+- Fallback for nullish children (#1504)
+- Flush the frontend cache when the product index mapping changed (#1507)
+- Update Eventy constraint to allow 0.9 (#1502)
+- Slider scroll fix (#1433)
+- Fix SuperLink not extending the Rapidez model (#1512)
+
+
+
+## [5.16.0](https://github.com/rapidez/core/releases/tag/5.16.0) - 2026-11-24
+
+### Changed
+
+- rapidez/blade-components update (slideover refactor) (#1482)
+
+## [5.15.0](https://github.com/rapidez/core/releases/tag/5.15.0) - 2026-11-24
+
+### Changed
+
+- Various js improvements (#1401)
+
+### Fixed
+
+- Fix typo in component name (#1478)
+- Fix nested category filter not rendering (#1479)
+- Decode html in notifications (#1485)
+
+## [5.14.0](https://github.com/rapidez/core/releases/tag/5.14.0) - 2026-11-18
+
+### Added
+
+- Blade override comments skill (#1432)
+- Add autocomplete attribute (#1461)
+- Install script Docker container prefixes (#1473)
+
+### Changed
+
+- Use same_as_billing and address id instead of comparing addresses (#1430)
+- Add isAddressComplete variable to addresses in cart (#1423)
+- Fix Magento GraphQL deprecations in a backwards-compatible way (#1456)
+
+### Fixed
+
+- Hide "no results" when there are results (#1466)
+- Fix case where attribute option value is null (#1459)
+- Automatically upgrade overwritten Blade templates skill (#1448)
+- Fix alias creation in update command (#1458)
+- Fix empty-string group in superAttributeValues() for valueless children (#1464)
+- Fix racing condition error in guest cart assignment (#1470)
+- Reduce memory increase per store from category caching (#1468)
+- Product structured data fixes (#1302)
+
 ## [5.13.0](https://github.com/rapidez/core/releases/tag/5.13.0) - 2026-11-13
 
 ### Added
