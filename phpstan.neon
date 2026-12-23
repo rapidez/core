@@ -8,6 +8,7 @@ parameters:
         - routes/
     ignoreErrors:
         - '#^Result of static method TorMorten\\Eventy\\Events::#'
+        - '#^Call to an undefined static method TorMorten\\Eventy\\Facades\\Eventy::#'
         - "#Access to an undefined property#"
     reportUnmatchedIgnoredErrors: false
     level: 1
