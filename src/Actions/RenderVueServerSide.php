@@ -15,7 +15,16 @@ use Throwable;
 // template is returned, so the page renders like it always did.
 class RenderVueServerSide
 {
-    public function __invoke(string $template): string
+    protected static int $count = 0;
+
+    public function view(string $view, array $data = []): string
+    {
+        $id = 'ssr-listing-' . ++static::$count;
+
+        return $this(view($view, ['ssrId' => $id] + $data)->render(), $id);
+    }
+
+    public function __invoke(string $template, string $id): string
     {
         if (! config('rapidez.ssr.enabled') || ! $ssr = $this->render($template)) {
             return $template;
@@ -23,13 +32,13 @@ class RenderVueServerSide
 
         app('view')->startPush(
             'foot',
-            '<script type="application/json" id="ssr-listing-results">'
+            '<script type="application/json" id="' . $id . '-results">'
             . json_encode($ssr['results'][0] ?? null, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)
             . '</script>',
         );
 
         return '<!-- SSR: ' . e(json_encode($ssr['timings'] + ['php_total' => $ssr['php_total']])) . ' -->'
-            . '<div v-pre data-ssr-listing>' . $ssr['html'] . '</div>'
+            . '<div v-pre data-ssr-listing="' . $id . '">' . $ssr['html'] . '</div>'
             . $template;
     }
 

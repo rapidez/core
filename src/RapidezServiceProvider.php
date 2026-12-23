@@ -246,7 +246,7 @@ class RapidezServiceProvider extends ServiceProvider
         });
 
         Blade::directive('ssr', function ($expression) {
-            return "<?php echo app(\Rapidez\Core\Actions\RenderVueServerSide::class)(\$__env->make({$expression}, \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render()); ?>";
+            return "<?php echo app(\Rapidez\Core\Actions\RenderVueServerSide::class)->view({$expression}, \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])); ?>";
         });
 
         Blade::directive('turboframe', function (string $frame) {

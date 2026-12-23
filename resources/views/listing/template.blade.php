@@ -3,6 +3,7 @@
     v-slot="listingSlotProps"
     v-cloak
     v-bind:root-path='@json($rootPath)'
+    @isset($ssrId) ssr-id="{{ $ssrId }}" @endisset
 >
     <div ref="root" v-show="listingSlotProps.ssrReplaced">
         <ais-instant-search
