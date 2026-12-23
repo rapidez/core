@@ -357,7 +357,8 @@ export const discountTotal = (cart) => {
         const shippingExclTax = sumShipping('price_excl_tax')
         const shippingTax = shippingInclTax - shippingExclTax
 
-        const discountTax = cart.prices.subtotal_including_tax.value - cart.prices.subtotal_excluding_tax.value + shippingTax - taxTotal(cart)
+        const discountTax =
+            cart.prices.subtotal_including_tax.value - cart.prices.subtotal_excluding_tax.value + shippingTax - taxTotal(cart)
         const shippingTaxBase = window.config.shipping_includes_tax ? shippingInclTax : shippingExclTax
         const shippingDiscountTax = shippingTaxBase ? (shippingDiscount * shippingTax) / shippingTaxBase : 0
         const itemDiscountTax = discountTax - shippingDiscountTax
