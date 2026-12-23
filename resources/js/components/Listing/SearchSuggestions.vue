@@ -65,7 +65,7 @@ export default {
                 ]
 
                 if (!this.forceResults && query && query !== ' ') {
-                    dsl.push(this.relevanceQueryMatch(query, search_attributes, config?.fuzziness))
+                    dsl.push(this.relevanceQueryMatch(query, search_attributes, config?.fuzziness, config))
                 }
 
                 return dsl

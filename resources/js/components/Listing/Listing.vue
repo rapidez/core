@@ -93,7 +93,7 @@ export default {
 
         sortOptions() {
             let groupId = user?.value?.group_id || 0
-            let sorting = config.searchkit.sorting
+            let sorting = structuredClone(config.searchkit.sorting)
             let field = 'prices.' + groupId + '.min_price'
 
             if ('_price_asc' in sorting) {
@@ -246,7 +246,7 @@ export default {
             return this.baseFilters().concat(extraFilters)
         },
 
-        getQuery(query, search_attributes) {
+        getQuery(query, search_attributes, config) {
             let extraQueries = []
 
             if (this.categoryId) {
@@ -255,7 +255,7 @@ export default {
 
             // __NO_QUERY__ is a temporary band-aid for https://github.com/searchkit/searchkit/pull/1407
             if (query && query !== '__NO_QUERY__') {
-                extraQueries.push(this.relevanceQueryMatch(query, search_attributes, config?.fuzziness))
+                extraQueries.push(this.relevanceQueryMatch(query, search_attributes, config?.fuzziness, config))
             }
 
             return this.query().concat(extraQueries)
@@ -300,7 +300,36 @@ export default {
             }
         },
 
+        // Transform Reactivesearch route filters to Instantsearch format.
+        legacyRouteToState(routeState) {
+            return Object.fromEntries(
+                Object.entries(routeState).map(([key, values]) => {
+                    if (typeof values !== 'string' && values.length !== 1) {
+                        return [key, values]
+                    }
+
+                    let val = Array.isArray(values) ? values[0] : values
+
+                    if (typeof val !== 'string' || !val.startsWith('[') || !val.endsWith(']')) {
+                        return [key, values]
+                    }
+
+                    try {
+                        const newValues = JSON.parse(val)
+
+                        if (Array.isArray(newValues)) {
+                            return [key, newValues]
+                        }
+                    } catch (e) {}
+
+                    return [key, values]
+                }),
+            )
+        },
+
         routeToState(routeState) {
+            routeState = this.legacyRouteToState(routeState)
+
             let ranges = Object.fromEntries(Object.entries(routeState).filter(([key]) => this.rangeAttributes.includes(key)))
 
             this.utmFields = Object.fromEntries(Object.entries(routeState).filter(([key]) => key.startsWith('utm_')))
@@ -323,7 +352,7 @@ export default {
                     query: routeState.q || '__NO_QUERY__',
                     page: Number(routeState.page),
                     sortBy: routeState.sort,
-                    hitsPerPage: Number(routeState.hits),
+                    hitsPerPage: routeState.hits ? Number(routeState.hits) : undefined,
                 },
             }
         },
