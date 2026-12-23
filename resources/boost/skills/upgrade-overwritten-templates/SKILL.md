@@ -31,7 +31,7 @@ The old vendor file comes from GitHub at the reference in the old `composer.lock
 
 ## 2. Per override
 
-With more than ~15 overrides, split them into batches balanced by `own_lines + vendor_lines` and hand each batch to a subagent with these rules. Ask each for the report items from step 5 and the cleanups from step 2c.
+With more than ~15 overrides, split them into batches balanced by `own_lines + vendor_lines` and hand each batch to a subagent with these rules. Ask each for the report items from step 6 and the cleanups from step 2c.
 
 Call `rapidez-override-upgrade-diff` with the `file` (and the same `from` / `old_vendor`). It returns four sections: **override changes** (old vendor → override), **vendor changes** (old vendor → new vendor), the **merge** (override with the vendor changes applied, conflicts between diff3 markers) and **override vs new vendor**.
 
@@ -70,7 +70,24 @@ Show the collected cleanups grouped as obsolete, simplifiable and partly upstrea
 - **Obsolete**: delete the override. If it `shadows` or is `shadowed_by` another override, say what that changes for those stores. If the replacement is a config option, prop or slot, put that in place.
 - **Simplifiable / partly upstreamed**: reduce the override, keep the `vendor-hash` line and update the comment.
 
-## 4. Verify
+## 4. Check escaping
+
+Since [rapidez/core#1501](https://github.com/rapidez/core/pull/1501), attribute values are escaped when Blade prints them with `{{ }}`, not in the model. `{!! $product->name !!}`, `(string) $product->name` and `$product->label('name')` are **not escaped**, and indexed values (for example `item.product.attribute_values`) are not HTML encoded anymore. An override that still prints them raw is an XSS risk, also when vendor didn't change that file in this update. So check **all** overrides, not only the changed ones:
+
+```bash
+grep -rnE '\{!!|v-html|htmlDecode\(' resources/views resources/themes resources/js
+```
+
+Per hit that prints a product, category or other attribute value, propose the fix:
+
+- `{!! $product->name !!}` → `{{ $product->name }}`
+- `{!! $value !!}` for an attribute in a loop → `{{ $product->html($attributeCode) }}` (keeps HTML only when the attribute allows it on the storefront)
+- `<span v-html="item.product.attribute_values[option].join(', ')"></span>` → `<span>@{{ item.product.attribute_values[option].join(', ') }}</span>`
+- `htmlDecode(...)` around an indexed value → remove it
+
+Skip hits that print content meant to be HTML (CMS blocks, wysiwyg fields like `description` that allow HTML on the storefront, `Vite::content()`, config). Ask the user with AskUserQuestion which fixes to apply, then apply only those. If the override changed, update its comment.
+
+## 5. Verify
 
 ```bash
 grep -rnE '^(<<<<<<<|\|\|\|\|\|\|\||=======|>>>>>>>)( |$)' resources/views resources/themes   # must be empty
@@ -80,10 +97,11 @@ git diff --stat   # only override files (and replaced config, if a cleanup neede
 
 Calling `rapidez-changed-overrides` again should list the same overrides, with the new `own_lines` showing what was ported. Don't commit.
 
-## 5. Report back
+## 6. Report back
 
 1. **Ported** per file: the vendor changes applied, with conflicts that were combined called out.
 2. **Not ported** per file: `path — vendor change — why` (conflicts with the override's change or reason, or unclear). This matters most: the user has to decide on these.
 3. **Comments**: `path — old → new — reason` for amended ones, and the ones that were added.
 4. **Cleanups**: applied and declined.
-5. **Unverified or missing** old vendor files, and overrides vendor has since removed (`vendor` is empty).
+5. **Escaping**: `path:line — hit — fix applied / declined / skipped (why)`.
+6. **Unverified or missing** old vendor files, and overrides vendor has since removed (`vendor` is empty).

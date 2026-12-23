@@ -96,14 +96,14 @@ class AbstractAttribute extends Model implements Htmlable
     public function toHtml(): string
     {
         if ($this->is_html_allowed_on_front) {
-            return (string) $this->label;
+            return escape_vue_interpolation(sanitize_html((string) $this->label));
         }
 
         $value = $this->value;
 
-        return is_iterable($value)
+        return escape_vue_interpolation(is_iterable($value)
             ? implode(', ', array_map(fn ($val) => e($val), iterator_to_array($value)))
-            : e($value);
+            : e($value));
     }
 
     public function __toString(): string
