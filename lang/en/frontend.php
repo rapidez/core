@@ -12,6 +12,7 @@ return [
         'wrong'           => 'Something went wrong, please try again.',
         'session_expired' => 'Your session expired, please login again.',
         'cart_expired'    => 'Your cart expired, please re-add the products.',
+        'file_too_large'  => 'The file is too large. The maximum filesize is :size MB.',
     ],
     'checkout' => [
         'no_shipping_method' => 'No shipping method selected.',

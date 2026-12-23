@@ -12,6 +12,7 @@ return [
         'wrong'           => 'Er ging iets fout, probeer het opnieuw.',
         'session_expired' => 'Je sessie is verlopen, log opnieuw in.',
         'cart_expired'    => 'Je winkelwagen is verlopen, voeg de producten opnieuw toe.',
+        'file_too_large'  => 'Het bestand is te groot. De maximale bestandsgrootte is :size MB.',
     ],
     'checkout' => [
         'no_shipping_method' => 'Geen verzendmethode geselecteerd.',
