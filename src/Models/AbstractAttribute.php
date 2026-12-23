@@ -9,12 +9,18 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Arr;
 use Rapidez\Core\Models\Scopes\AttributeOptionsScope;
 use Rapidez\Core\Models\Scopes\ForCurrentStoreWithoutLimitScope;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 class AbstractAttribute extends Model implements Htmlable
 {
     protected $casts = [
         'option_values' => 'array',
     ];
+
+    /** @var array<class-string, HtmlSanitizerInterface> */
+    protected static array $htmlSanitizers = [];
 
     protected static function boot(): void
     {
@@ -96,7 +102,7 @@ class AbstractAttribute extends Model implements Htmlable
     public function toHtml(): string
     {
         if ($this->is_html_allowed_on_front) {
-            return escape_vue_interpolation(sanitize_html((string) $this->label));
+            return escape_vue_interpolation($this->sanitizeHtml((string) $this->label));
         }
 
         $value = $this->value;
@@ -104,6 +110,38 @@ class AbstractAttribute extends Model implements Htmlable
         return escape_vue_interpolation(is_iterable($value)
             ? implode(', ', array_map(fn ($val) => e($val), iterator_to_array($value)))
             : e($value));
+    }
+
+    public function sanitizeHtml(string $html): string
+    {
+        return $this->htmlSanitizer()->sanitize($html);
+    }
+
+    protected function htmlSanitizer(): HtmlSanitizerInterface
+    {
+        return static::$htmlSanitizers[static::class] ??= new HtmlSanitizer($this->htmlSanitizerConfig());
+    }
+
+    protected function htmlSanitizerConfig(): HtmlSanitizerConfig
+    {
+        return (new HtmlSanitizerConfig)
+            ->allowSafeElements()
+            ->allowElement('iframe', [
+                'src', 'width', 'height', 'title', 'allow', 'allowfullscreen',
+                'loading', 'referrerpolicy', 'frameborder',
+            ])
+            ->allowAttribute('class', '*')
+            ->allowAttribute('id', '*')
+            ->allowAttribute('style', '*')
+            ->allowAttribute('data-content-type', '*')
+            ->allowAttribute('data-appearance', '*')
+            ->allowAttribute('data-element', '*')
+            ->allowAttribute('data-pb-style', '*')
+            ->allowRelativeLinks()
+            ->allowRelativeMedias()
+            ->allowLinkSchemes(['http', 'https', 'mailto', 'tel'])
+            ->allowMediaSchemes(['http', 'https'])
+            ->withMaxInputLength(-1);
     }
 
     public function __toString(): string
