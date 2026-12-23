@@ -340,20 +340,37 @@ export const discountTotal = (cart) => {
         return total
     }
 
-    const discountSum = discounts.reduce((sum, discount) => sum + discount.amount.value, 0)
-    const shippingTax = (cart.shipping_addresses ?? []).reduce(
-        (sum, address) =>
-            sum +
-            (address?.selected_shipping_method?.price_incl_tax?.value ?? 0) -
-            (address?.selected_shipping_method?.price_excl_tax?.value ?? 0),
-        0,
-    )
-    const discountTax = cart.prices.subtotal_including_tax.value - cart.prices.subtotal_excluding_tax.value + shippingTax - taxTotal(cart)
+    const sumAmounts = (items) => items.reduce((sum, discount) => sum + discount.amount.value, 0)
+    const sumShipping = (field) =>
+        (cart.shipping_addresses ?? []).reduce((sum, address) => sum + (address?.selected_shipping_method?.[field]?.value ?? 0), 0)
 
-    total.including_tax = window.config.discount_includes_tax ? discountSum : discountSum + discountTax
-    total.excluding_tax = window.config.discount_includes_tax ? discountSum - discountTax : discountSum
+    const itemDiscount = sumAmounts(discounts.filter((discount) => discount.applied_to !== 'SHIPPING'))
+    const shippingDiscount = sumAmounts(discounts.filter((discount) => discount.applied_to === 'SHIPPING'))
 
-    return total
+    if (!window.config.tax_after_discount) {
+        total.including_tax = itemDiscount + shippingDiscount
+        total.excluding_tax = itemDiscount + shippingDiscount
+
+        return total
+    } else {
+        const shippingInclTax = sumShipping('price_incl_tax')
+        const shippingExclTax = sumShipping('price_excl_tax')
+        const shippingTax = shippingInclTax - shippingExclTax
+
+        const discountTax = cart.prices.subtotal_including_tax.value - cart.prices.subtotal_excluding_tax.value + shippingTax - taxTotal(cart)
+        const shippingTaxBase = window.config.shipping_includes_tax ? shippingInclTax : shippingExclTax
+        const shippingDiscountTax = shippingTaxBase ? (shippingDiscount * shippingTax) / shippingTaxBase : 0
+        const itemDiscountTax = discountTax - shippingDiscountTax
+
+        total.including_tax =
+            itemDiscount +
+            shippingDiscount +
+            (window.config.price_includes_tax ? 0 : itemDiscountTax) +
+            (window.config.shipping_includes_tax ? 0 : shippingDiscountTax)
+        total.excluding_tax = total.including_tax - discountTax
+
+        return total
+    }
 }
 
 window.setTimeout(() => {
