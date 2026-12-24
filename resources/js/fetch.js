@@ -103,20 +103,25 @@ export const combiningGraphQL = (window.combiningGraphQL = async (query, variabl
             options: [options],
             promise: new Promise((resolve, reject) =>
                 window.setTimeout(async () => {
-                    const query = await combineGraphqlQueries(
-                        pendingQuery[pendingQueryName].queries.map(([query, variables]) => query),
-                        name,
-                    )
-                    const variables = pendingQuery[pendingQueryName].queries.reduce((combinedVariables, [query, variables]) => {
-                        return { ...combinedVariables, ...variables }
-                    }, {})
-                    const options = pendingQuery[pendingQueryName].options.reduce((combinedOptions, options) => {
-                        return { ...combinedOptions, ...options }
-                    }, {})
-
+                    const pending = pendingQuery[pendingQueryName]
                     pendingQuery[pendingQueryName] = null
 
-                    magentoGraphQL(query, variables, options).then(resolve).catch(reject)
+                    try {
+                        const query = await combineGraphqlQueries(
+                            pending.queries.map(([query, variables]) => query),
+                            name,
+                        )
+                        const variables = pending.queries.reduce((combinedVariables, [query, variables]) => {
+                            return { ...combinedVariables, ...variables }
+                        }, {})
+                        const options = pending.options.reduce((combinedOptions, options) => {
+                            return { ...combinedOptions, ...options }
+                        }, {})
+
+                        magentoGraphQL(query, variables, options).then(resolve).catch(reject)
+                    } catch (error) {
+                        reject(error)
+                    }
                 }, 5),
             ),
         }
