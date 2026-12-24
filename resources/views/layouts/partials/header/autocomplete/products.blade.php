@@ -25,10 +25,10 @@
 
                             <div class="flex items-center gap-x-0.5 mt-0.5">
                                 <div v-if="productSpecialPrice(item)" class="text-muted font-sans line-through text-xs">
-                                    @{{ price(productPrice(item)) }}
+                                    @{{ price(taxPrice(productPrice(item), item.tax_rate, showTax)) }}
                                 </div>
                                 <div class="text-sm text font-sans font-bold">
-                                    @{{ price(productSpecialPrice(item) || productPrice(item)) }}
+                                    @{{ price(taxPrice(productSpecialPrice(item) || productPrice(item), item.tax_rate, showTax)) }}
                                 </div>
                             </div>
                         </div>

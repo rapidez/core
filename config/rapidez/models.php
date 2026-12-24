@@ -50,6 +50,8 @@ return [
     'search_synonym'            => Rapidez\Core\Models\SearchSynonym::class,
     'store'                     => Rapidez\Core\Models\Store::class,
     'super_attribute'           => Rapidez\Core\Models\SuperAttribute::class,
+    'tax_calculation'           => Rapidez\Core\Models\TaxCalculation::class,
+    'tax_calculation_rate'      => Rapidez\Core\Models\TaxCalculationRate::class,
     'weee_tax'                  => Rapidez\Core\Models\WeeeTax::class,
     'widget'                    => Rapidez\Core\Models\Widget::class,
 ];

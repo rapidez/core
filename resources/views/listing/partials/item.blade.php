@@ -41,10 +41,10 @@
                     @endif
                     <div class="flex items-center gap-x-2 mt-1">
                         <div class="font-semibold text-lg">
-                            @{{ price(addToCart.specialPrice || addToCart.price) }}
+                            @{{ price(taxPrice(addToCart.specialPrice || addToCart.price, addToCart.simpleProduct.tax_rate, showTax)) }}
                         </div>
                         <div class="line-through text-sm" v-if="addToCart.specialPrice">
-                            @{{ price(addToCart.price) }}
+                            @{{ price(taxPrice(addToCart.price, addToCart.simpleProduct.tax_rate, showTax)) }}
                         </div>
                     </div>
                 </div>
