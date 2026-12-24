@@ -69,9 +69,9 @@ export default {
                     typeof facet === 'string'
                         ? facet
                         : {
-                            facetResponse: ({ buckets }) => Object.fromEntries(buckets.map(({ key, doc_count }) => [key, doc_count])),
-                            ...facet,
-                        },
+                              facetResponse: ({ buckets }) => Object.fromEntries(buckets.map(({ key, doc_count }) => [key, doc_count])),
+                              ...facet,
+                          },
                 ),
             }
         },
