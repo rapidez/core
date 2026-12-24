@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Rapidez\Core\Facades\Rapidez;
 use Rapidez\Core\Http\Controllers\ConfigController;
 use Throwable;
@@ -55,6 +56,13 @@ class RenderVueServerSide
                     'template' => $template,
                     'config'   => $this->config(),
                 ]);
+
+            if ($response->status() === 503) {
+                request()->attributes->set('rapidez-ssr-failed', true);
+                Log::warning('SSR skipped, too many renders are waiting');
+
+                return null;
+            }
 
             if (! $response->successful()) {
                 report(new Exception('SSR failed: ' . $response->json('error', $response->body())));

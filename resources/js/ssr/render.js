@@ -94,9 +94,23 @@ function replaceContentDirectives(fragment) {
     fragment.querySelectorAll('template').forEach((template) => replaceContentDirectives(template.content))
 }
 
+function withoutUnknownParameters(url, { searchkit }) {
+    const attributes = [...(searchkit.facet_attributes ?? []), ...(searchkit.range_attributes ?? [])]
+    const known = ['q', 'hits', 'sort', 'page', 'category', ...attributes.map((attribute) => attribute.attribute ?? attribute)]
+    const cleanUrl = new URL(url)
+
+    new Set(cleanUrl.searchParams.keys()).forEach((key) => {
+        if (!known.includes(key.split('[')[0])) {
+            cleanUrl.searchParams.delete(key)
+        }
+    })
+
+    return cleanUrl.href
+}
+
 export async function render({ url, template, config }) {
     const start = performance.now()
-    setUrl(url)
+    setUrl(withoutUnknownParameters(url, config))
     window.config = config
 
     const parser = document.createElement('template')

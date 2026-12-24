@@ -38,6 +38,7 @@ class SsrCommand extends Command
         $process = new Process(['node', $bundle], base_path(), [
             'RAPIDEZ_SSR_PORT'   => parse_url(config('rapidez.ssr.url'), PHP_URL_PORT) ?: 13714,
             'RAPIDEZ_SSR_MEMORY' => config('rapidez.ssr.memory'),
+            'RAPIDEZ_SSR_QUEUE'  => config('rapidez.ssr.queue'),
         ], timeout: null);
 
         $this->trap(fn () => [SIGTERM, SIGINT], function (int $signal) use ($process) {

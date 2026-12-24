@@ -7,6 +7,7 @@ import http from 'node:http'
 
 const port = process.env.RAPIDEZ_SSR_PORT || 13714
 const memoryLimit = (process.env.RAPIDEZ_SSR_MEMORY || 1024) * 1024 * 1024
+const queueLimit = Number(process.env.RAPIDEZ_SSR_QUEUE || 5)
 
 let booting = null
 function boot(config) {
@@ -30,6 +31,7 @@ process.on('unhandledRejection', (error) => console.error('Unhandled', error))
 // The fake browser (url, config) is global, so render one at a time.
 let queue = Promise.resolve()
 const enqueue = (job) => (queue = queue.then(job, job))
+let pending = 0
 
 let stopping = false
 function stop(reason) {
@@ -65,16 +67,25 @@ const server = http.createServer((request, response) => {
     let body = ''
     request.on('data', (chunk) => (body += chunk))
     request.on('end', async () => {
+        if (pending > queueLimit) {
+            response.writeHead(503, { 'Content-Type': 'application/json' })
+            response.end(JSON.stringify({ error: 'Too many renders waiting' }))
+            return
+        }
+
+        pending++
         try {
             const payload = JSON.parse(body)
             const render = await boot(payload.config)
-            const result = await enqueue(() => render(payload))
+            const result = await enqueue(() => (request.socket.destroyed ? null : render(payload)))
             response.writeHead(200, { 'Content-Type': 'application/json' })
             response.end(JSON.stringify(result))
         } catch (error) {
             console.error(error)
             response.writeHead(500, { 'Content-Type': 'application/json' })
             response.end(JSON.stringify({ error: error.message, stack: error.stack }))
+        } finally {
+            pending--
         }
 
         if (process.memoryUsage().heapUsed > memoryLimit) {
