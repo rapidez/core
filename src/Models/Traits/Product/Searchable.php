@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Rapidez\Core\Enums\Visibility;
 use Rapidez\Core\Facades\Rapidez;
 use Rapidez\Core\Models\Category;
@@ -52,6 +53,15 @@ trait Searchable
             ->pluck($this->getCustomAttributeCode())
             ->toArray();
 
+        // Attributes prefixed with `children.*.` define which (optionally nested, e.g.
+        // `stock.is_in_stock`) attributes are kept on each child, instead of every
+        // attribute of the parent being exposed on them as well.
+        [$childAttributePaths, $resultAttributes] = collect(config('rapidez.searchkit.result_attributes'))
+            ->partition(fn (string $code) => str_starts_with($code, 'children.*.'));
+
+        $childAttributePaths = $childAttributePaths->map(fn (string $code) => Str::after($code, 'children.*.'));
+        $childAttributeCodes = $childAttributePaths->map(fn (string $path) => Str::before($path, '.'))->unique();
+
         $attributeCodes = [
             'entity_id',
             'sku',
@@ -63,7 +73,7 @@ trait Searchable
             'category_ids',
             ...$indexableAttributeCodes,
             ...$this->superAttributeCodes,
-            ...config('rapidez.searchkit.result_attributes'),
+            ...$resultAttributes,
         ];
 
         $wildcardAttributeCodes = collect($attributeCodes)
@@ -72,7 +82,14 @@ trait Searchable
             ->toArray();
 
         if ($this->relationLoaded('children') && $this->children->count()) {
-            $this->children->each->mergeVisible($attributeCodes);
+            // Restricting the visible attributes on the children avoids computing
+            // relations and appends we don't index. Eloquent doesn't support
+            // wildcards there, so don't restrict them when one is used.
+            if ($childAttributeCodes->isEmpty()) {
+                $this->children->each->mergeVisible($attributeCodes);
+            } elseif (! $childAttributeCodes->contains(fn (string $code) => str_contains($code, '*'))) {
+                $this->children->each->mergeVisible($childAttributeCodes->all());
+            }
         }
 
         $data = array_filter($this->toArray(), function (string $attributeName) use ($attributeCodes, $wildcardAttributeCodes) {
@@ -83,6 +100,14 @@ trait Searchable
             return Arr::some($wildcardAttributeCodes, fn (string $regex) => preg_match($regex, $attributeName));
         }, ARRAY_FILTER_USE_KEY);
 
+        // `mergeVisible` only restricts relations/appends; custom EAV attributes are always
+        // added by `HasToArrayData`, so explicitly strip those back down on the children too.
+        if ($childAttributePaths->isNotEmpty() && ! empty($data['children'])) {
+            $data['children'] = collect($data['children'])
+                ->map(fn (array $child) => static::onlyPaths($child, $childAttributePaths->all()))
+                ->all();
+        }
+
         $data['store'] = config('rapidez.store');
         $data['prices'] = (object) Arr::keyBy($data['prices'], 'customer_group_id');
 
@@ -91,6 +116,40 @@ trait Searchable
         $data['popularity'] = $this->getPopularity();
 
         return Eventy::filter('index.' . static::getModelName() . '.data', $data, $this);
+    }
+
+    /**
+     * Recursively keep only the given dot-notated paths (e.g. `stock.is_in_stock`)
+     * of an array. Path segments may contain wildcards (e.g. `stock.*` or `super_*`)
+     * and a broader path wins over a narrower one, just like `_source` filtering.
+     */
+    protected static function onlyPaths(array $data, array $paths): array
+    {
+        $result = [];
+
+        foreach ($data as $key => $value) {
+            $nestedPaths = [];
+
+            foreach ($paths as $path) {
+                if (! Str::is(Str::before($path, '.'), (string) $key)) {
+                    continue;
+                }
+
+                if (! str_contains($path, '.')) {
+                    $result[$key] = $value;
+
+                    continue 2;
+                }
+
+                $nestedPaths[] = Str::after($path, '.');
+            }
+
+            if ($nestedPaths && is_array($value)) {
+                $result[$key] = static::onlyPaths($value, $nestedPaths);
+            }
+        }
+
+        return $result;
     }
 
     public function getPopularity(): int
