@@ -42,4 +42,23 @@ class SuperAttributeTest extends TestCase
 
         $this->assertEquals(['color', 'size'], Product::find(68)->superAttributes->pluck('attribute_code')->all(), 'Super attributes on product 68 are not ordered by attribute code when positions are equal.');
     }
+
+    #[Test]
+    public function super_attribute_additional_data_flags_are_booleans()
+    {
+        foreach (['"0"' => false, '"1"' => true, '0' => false, '1' => true] as $stored => $expected) {
+            DB::table('catalog_eav_attribute')->where('attribute_id', 93)->update([
+                'additional_data' => '{"swatch_input_type":"visual","update_product_preview_image":' . $stored . '}',
+            ]);
+
+            $this->assertSame([
+                'swatch_input_type'            => 'visual',
+                'update_product_preview_image' => $expected,
+            ], SuperAttribute::find(3)->toArray()['additional_data'], "Stored value {$stored} was not cast correctly.");
+        }
+
+        DB::table('catalog_eav_attribute')->where('attribute_id', 93)->update(['additional_data' => null]);
+
+        $this->assertNull(SuperAttribute::find(3)->additional_data);
+    }
 }

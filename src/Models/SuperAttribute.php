@@ -4,15 +4,12 @@ namespace Rapidez\Core\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Rapidez\Core\Casts\JsonWithCasts;
 
 class SuperAttribute extends Model
 {
     protected $table = 'catalog_product_super_attribute';
     protected $primaryKey = 'product_super_attribute_id';
-
-    protected $casts = [
-        'additional_data' => 'json',
-    ];
 
     protected $visible = [
         'attribute_id',
@@ -22,6 +19,16 @@ class SuperAttribute extends Model
         'frontend_label',
         'additional_data',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'additional_data' => JsonWithCasts::of([
+                'update_product_preview_image' => 'boolean',
+                'use_product_image_for_swatch' => 'boolean',
+            ]),
+        ];
+    }
 
     public static function boot()
     {
