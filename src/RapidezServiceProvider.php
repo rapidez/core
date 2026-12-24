@@ -26,6 +26,8 @@ use Rapidez\Core\Auth\MagentoCustomerTokenGuard;
 use Rapidez\Core\Commands\IndexCommand;
 use Rapidez\Core\Commands\InstallCommand;
 use Rapidez\Core\Commands\InstallTestsCommand;
+use Rapidez\Core\Commands\SsrCommand;
+use Rapidez\Core\Commands\SsrStopCommand;
 use Rapidez\Core\Commands\UpdateIndexCommand;
 use Rapidez\Core\Commands\ValidateCommand;
 use Rapidez\Core\Events\IndexStoreAfterEvent;
@@ -116,6 +118,8 @@ class RapidezServiceProvider extends ServiceProvider
             ValidateCommand::class,
             InstallCommand::class,
             InstallTestsCommand::class,
+            SsrCommand::class,
+            SsrStopCommand::class,
         ]);
 
         return $this;

@@ -62,7 +62,18 @@ export default {
         },
 
         async getSearchSettings() {
-            return config.searchkit
+            return {
+                ...config.searchkit,
+                // TODO: Remove when https://github.com/searchkit/searchkit/pull/1494 is merged and released
+                facet_attributes: config.searchkit.facet_attributes?.map((facet) =>
+                    typeof facet === 'string'
+                        ? facet
+                        : {
+                            facetResponse: ({ buckets }) => Object.fromEntries(buckets.map(({ key, doc_count }) => [key, doc_count])),
+                            ...facet,
+                        },
+                ),
+            }
         },
 
         getMiddlewares() {

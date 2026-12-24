@@ -6,6 +6,19 @@ import { createServerRootMixin } from 'vue-instantsearch/vue3/es/src/util/create
 import InstantSearch from 'vue-instantsearch/vue3/es/src/components/InstantSearch.js'
 import { waitForResults, getInitialResults } from 'instantsearch.js/es/lib/server.js'
 
+function applyWidgetParametersOnce(index) {
+    const addWidgets = index.addWidgets
+
+    index.addWidgets = function (widgets) {
+        addWidgets.call(this, widgets)
+        widgets.flat().forEach((widget) => {
+            widget.getWidgetSearchParameters = undefined
+        })
+
+        return this
+    }
+}
+
 // Replaces <ais-instant-search> during SSR. On the first pass it creates an
 // instance and starts it so the widgets register and a search is done. On
 // the second pass it reuses that, by then hydrated, instance so the widgets
@@ -26,6 +39,7 @@ const SsrInstantSearch = {
                 initialUiState: this.initialUiState,
                 future: this.future,
             }).data().instantsearch
+            applyWidgetParametersOnce(instance.mainIndex)
             this.ssr.instances[index] = instance
         }
 

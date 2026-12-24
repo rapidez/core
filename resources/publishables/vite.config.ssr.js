@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 // POC: builds the SSR render server to bootstrap/ssr/server.js
-// Run it with: node bootstrap/ssr/server.js
+// Run it with: php artisan rapidez:ssr
 export default defineConfig({
     plugins: [vue()],
     resolve: {

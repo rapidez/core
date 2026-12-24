@@ -6,6 +6,7 @@ import './dom.js'
 import http from 'node:http'
 
 const port = process.env.RAPIDEZ_SSR_PORT || 13714
+const memoryLimit = (process.env.RAPIDEZ_SSR_MEMORY || 1024) * 1024 * 1024
 
 let booting = null
 function boot(config) {
@@ -30,9 +31,34 @@ process.on('unhandledRejection', (error) => console.error('Unhandled', error))
 let queue = Promise.resolve()
 const enqueue = (job) => (queue = queue.then(job, job))
 
-http.createServer((request, response) => {
+let stopping = false
+function stop(reason) {
+    if (stopping) {
+        return
+    }
+
+    stopping = true
+    console.log(`Rapidez SSR stopping: ${reason}`)
+    server.close(() => process.exit())
+    setTimeout(() => process.exit(), 10000)
+}
+
+process.on('SIGTERM', () => stop('SIGTERM'))
+process.on('SIGINT', () => stop('SIGINT'))
+
+const server = http.createServer((request, response) => {
+    if (request.headers.origin) {
+        response.writeHead(403).end()
+        return
+    }
+
     if (request.method === 'GET' && request.url === '/health') {
         response.end('ok')
+        return
+    }
+
+    if (request.method === 'POST' && request.url === '/shutdown') {
+        response.end('ok', () => stop('shutdown requested'))
         return
     }
 
@@ -50,5 +76,15 @@ http.createServer((request, response) => {
             response.writeHead(500, { 'Content-Type': 'application/json' })
             response.end(JSON.stringify({ error: error.message, stack: error.stack }))
         }
+
+        if (process.memoryUsage().heapUsed > memoryLimit) {
+            stop('memory limit reached')
+        }
     })
-}).listen(port, () => console.log(`Rapidez SSR listening on ${port}`))
+})
+
+server.on('error', (error) => {
+    console.error(error.message)
+    process.exit(1)
+})
+server.listen(port, '127.0.0.1', () => console.log(`Rapidez SSR listening on ${port}`))
