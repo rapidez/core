@@ -50,6 +50,7 @@ class ConfigController
             'filterable_attributes'        => $this->getFilterableAttributes(),
             'fragments'                    => $this->getGraphqlQueryFragments(),
             'max_category_level'           => $this->getMaxCategoryLevel(),
+            'max_upload_size'              => config('rapidez.frontend.max_upload_size'),
             'category_attributes'          => collect()->range(1, $this->getMaxCategoryLevel())->map(fn ($level) => 'category_lvl' . $level)->toArray(),
             'queries'                      => $this->getGraphqlQueries(),
             'searchkit'                    => $this->getSearchkitConfig(),

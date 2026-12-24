@@ -12,6 +12,7 @@
             class="px-0"
         />
     </label>
+    <p class="text-sm">@lang('Maximum filesize'): <strong>{{ config('rapidez.frontend.max_upload_size') }} MB</strong></p>
     @if ($option->file_extension)
         <p class="text-sm">@lang('Compatible file extensions to upload'): <strong>{{ $option->file_extension }}</strong></p>
     @endif

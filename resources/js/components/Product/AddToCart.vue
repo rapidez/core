@@ -205,6 +205,16 @@ export default {
 
         setCustomOptionFile(event, optionId) {
             let file = event.target.files[0]
+            let maxSize = window.config.max_upload_size
+
+            if (file?.size > maxSize * 1024 * 1024) {
+                event.target.setCustomValidity(window.config.translations.errors.file_too_large.replace(':size', maxSize))
+                event.target.reportValidity()
+                this.customOptions[optionId] = undefined
+                return
+            }
+
+            event.target.setCustomValidity('')
 
             if (!file) {
                 return
