@@ -29,7 +29,7 @@ export default {
                 if (
                     child === simpleProduct &&
                     Object.values(window.config.product.super_attributes).filter(
-                        (attribute) => attribute.additional_data.update_product_preview_image,
+                        (attribute) => attribute.additional_data?.update_product_preview_image,
                     ).length
                 ) {
                     self.images = simpleProduct.images
