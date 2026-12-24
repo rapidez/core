@@ -166,6 +166,7 @@ class ConfigController
             config('rapidez.searchkit'),
             [
                 'facet_attributes'  => $this->getSearchkitFacetAttributes(),
+                'range_attributes'  => $this->getSearchkitRangeAttributes(),
                 'search_attributes' => $this->getSearchkitSearchAttributes(),
                 'sorting'           => $this->getSearchkitSorting(),
             ]
@@ -187,8 +188,7 @@ class ConfigController
                 ];
             });
 
-        foreach (CustomerGroup::all() as $customerGroup) {
-            $field = 'prices.' . $customerGroup->customer_group_id . '.min_price';
+        foreach ($this->getCustomerGroupPriceAttributes() as $field) {
             $filterableAttributes->push([
                 'attribute' => $field,
                 'field'     => $field,
@@ -209,6 +209,21 @@ class ConfigController
             ->concat(config('rapidez.searchkit.facet_attributes'));
 
         return $facetAttributes->toArray();
+    }
+
+    public function getSearchkitRangeAttributes(): array
+    {
+        return array_merge(
+            config('rapidez.searchkit.range_attributes', []),
+            $this->getCustomerGroupPriceAttributes(),
+        );
+    }
+
+    protected function getCustomerGroupPriceAttributes(): array
+    {
+        return CustomerGroup::pluck('customer_group_id')
+            ->map(fn ($groupId) => 'prices.' . $groupId . '.min_price')
+            ->all();
     }
 
     public function getSearchkitSearchAttributes(): array

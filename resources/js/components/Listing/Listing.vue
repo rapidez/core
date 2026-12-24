@@ -342,14 +342,14 @@ export default {
         routeToState(routeState) {
             routeState = this.legacyRouteToState(routeState)
 
-            let ranges = Object.fromEntries(Object.entries(routeState).filter(([key]) => this.isRangeAttribute(key)))
+            let ranges = Object.fromEntries(Object.entries(routeState).filter(([key]) => this.rangeAttributes.includes(key)))
 
             this.utmFields = Object.fromEntries(Object.entries(routeState).filter(([key]) => key.startsWith('utm_')))
 
             let refinementList = Object.fromEntries(
                 Object.entries(routeState)
                     .filter(([key]) => !['q', 'hits', 'sort', 'page', 'category'].includes(key))
-                    .filter(([key]) => !this.isRangeAttribute(key))
+                    .filter(([key]) => !this.rangeAttributes.includes(key))
                     .filter(([key]) => !key.startsWith('utm_'))
                     .map(([key, refinement]) => [key, typeof refinement === 'string' ? refinement.split(',') : refinement]),
             )
@@ -408,10 +408,6 @@ export default {
             const resultCount = filterItems.reduce((sum, item) => item.count + sum, 0)
 
             return resultCount / totalHits > minProductPercentage / 100
-        },
-
-        isRangeAttribute(key) {
-            return this.rangeAttributes.includes(key) || /^prices\.\d+\.min_price$/.test(key)
         },
 
         isRelevantRange(filterCode, minProductPercentage = null) {

@@ -19,7 +19,8 @@ class RenderVueServerSide
 
     public function view(string $view, array $data = []): string
     {
-        $id = 'ssr-listing-' . ++static::$count;
+        static::$count++;
+        $id = 'ssr-listing-' . static::$count;
 
         return $this(view($view, ['ssrId' => $id] + $data)->render(), $id);
     }
