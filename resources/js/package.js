@@ -248,4 +248,7 @@ document.addEventListener('turbo:load', init)
 document.addEventListener('turbo:before-cache', () =>
     setTimeout(() => document.dispatchEvent(new CustomEvent('turbo:before-cache-timeout'))),
 )
+// Close open dialogs (slideovers, modals) before Turbo caches the page, otherwise
+// they're restored as non-modal dialogs without a backdrop when navigating back.
+document.addEventListener('turbo:before-cache', () => document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close()))
 setTimeout(init)
