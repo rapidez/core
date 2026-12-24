@@ -3,6 +3,7 @@
 namespace Rapidez\Core\Actions;
 
 use Exception;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Rapidez\Core\Facades\Rapidez;
@@ -62,6 +63,11 @@ class RenderVueServerSide
             }
 
             return $response->json() + ['php_total' => round((microtime(true) - $start) * 1000)];
+        } catch (ConnectionException $e) {
+            request()->attributes->set('rapidez-ssr-failed', true);
+            report($e);
+
+            return null;
         } catch (Throwable $e) {
             report($e);
 

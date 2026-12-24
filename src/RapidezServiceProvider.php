@@ -39,6 +39,7 @@ use Rapidez\Core\Http\Controllers\Fallback\UrlRewriteController;
 use Rapidez\Core\Http\Middleware\CheckStoreCode;
 use Rapidez\Core\Http\Middleware\ConfigForTesting;
 use Rapidez\Core\Http\Middleware\DetermineAndSetShop;
+use Rapidez\Core\Http\Middleware\PreventCachingFailedSsr;
 use Rapidez\Core\Http\Middleware\Uncacheable;
 use Rapidez\Core\Listeners\Healthcheck\ElasticsearchHealthcheck;
 use Rapidez\Core\Listeners\Healthcheck\MagentoSettingsHealthcheck;
@@ -277,6 +278,8 @@ elseif (!app()->environment('production')) { echo 'Turbo frame \"' . {$frame} .'
         }
 
         $this->app->make(Kernel::class)->pushMiddleware(DetermineAndSetShop::class);
+
+        $this->app->booted(fn () => $this->app['router']->pushMiddlewareToGroup('web', PreventCachingFailedSsr::class));
 
         $this->app['router']->aliasMiddleware('store_code', CheckStoreCode::class);
         $this->app['router']->aliasMiddleware('uncacheable', Uncacheable::class);
