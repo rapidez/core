@@ -49,3 +49,10 @@ if (! function_exists('trans_fallback')) {
         return $translator->has($key) ? $translator->get($key, $replace, $locale) : $fallback;
     }
 }
+
+if (! function_exists('escape_vue_interpolation')) {
+    function escape_vue_interpolation(string $html): string
+    {
+        return preg_replace('/\{(?=\{)/', '{<!-- -->', $html);
+    }
+}
