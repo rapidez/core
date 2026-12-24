@@ -6,6 +6,7 @@ import vue from '@vitejs/plugin-vue'
 // Run it with: php artisan rapidez:ssr
 export default defineConfig({
     plugins: [vue()],
+    publicDir: false,
     resolve: {
         preserveSymlinks: true,
         alias: {
