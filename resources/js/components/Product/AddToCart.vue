@@ -104,9 +104,16 @@ export default {
             this.adding = true
             this.error = null
 
+            let variables = {}
+
             try {
                 if (!mask.value) {
                     await refreshMask()
+                }
+
+                variables = {
+                    cartId: mask.value,
+                    cartItems: this.cartItems,
                 }
 
                 let response = await window.magentoGraphQL(
@@ -118,10 +125,7 @@ export default {
                     }
 
                     ` + config.fragments.cart,
-                    {
-                        cartId: mask.value,
-                        cartItems: this.cartItems,
-                    },
+                    variables,
                 )
 
                 // If there are user errors we may still get a newly updated cart back.
@@ -160,7 +164,10 @@ export default {
                 if (error?.response) {
                     try {
                         const responseData = await error.response.json()
-                        if (GraphQLError.prototype.isPrototypeOf(error) && !(await this.checkResponseForExpiredCart({}, responseData))) {
+                        if (
+                            GraphQLError.prototype.isPrototypeOf(error) &&
+                            !(await this.checkResponseForExpiredCart(variables, responseData))
+                        ) {
                             // If there are errors we may still get a newly updated cart back.
                             await this.updateCart({}, responseData)
                         }
