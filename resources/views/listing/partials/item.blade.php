@@ -10,7 +10,7 @@
                         @if (config('rapidez.frontend.hover_images'))
                             v-bind:class="{ 'group-hover:opacity-0 transition-opacity': addToCart.hoverImage }"
                         @endif
-                        :alt="item.name"
+                        :alt="htmlDecode(item.name)"
                         :loading="config.category && count <= 4 ? 'eager' : 'lazy'"
                         v-bind:style="{ 'view-transition-name': 'image-' + item.sku }"
                         width="200"

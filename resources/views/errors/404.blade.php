@@ -4,7 +4,7 @@
 @endphp
 
 @section('title', $page->meta_title ?: $page->title)
-@section('description', $page->meta_description)
+@section('description', $page->meta_description ?? '')
 
 @push('head')
     <script>

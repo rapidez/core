@@ -65,6 +65,10 @@ class AbstractAttribute extends Model
                 return null;
             }
 
+            if (! $this->option_id && $this->usesOptionTable()) {
+                return null;
+            }
+
             $value = $this->option_values ?? $this->rawValue ?? $value;
             $value = collect(is_iterable($value) ? $value : Arr::wrap($value))->map(function ($val) {
                 if (! is_string($val) || $this->is_html_allowed_on_front) {
@@ -81,6 +85,13 @@ class AbstractAttribute extends Model
 
             return $value;
         });
+    }
+
+    protected function usesOptionTable(): bool
+    {
+        return property_exists(static::class, 'hasAttributeOptions')
+            && in_array($this->frontend_input, ['select', 'multiselect'])
+            && in_array($this->source_model, [null, '', 'Magento\\Eav\\Model\\Entity\\Attribute\\Source\\Table']);
     }
 
     protected function label(): Attribute

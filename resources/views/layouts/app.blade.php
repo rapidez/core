@@ -17,7 +17,7 @@
         @endif
     </title>
 
-    <meta name="description" content="@yield('description', Rapidez::config('design/head/default_description'))"/>
+    <meta name="description" content="{!! trim($__env->yieldContent('description')) ?: e(Rapidez::config('design/head/default_description')) !!}"/>
     <meta name="robots" content="@yield('robots', Rapidez::config('design/search_engine_robots/default_robots'))"/>
     <link rel="canonical" href="@yield('canonical', url()->current())" />
 

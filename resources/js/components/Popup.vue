@@ -36,14 +36,14 @@ export default {
         open() {
             this.$el.nextSibling.show()
             if (this.overlay) {
-                this.$root.custom.overlay = true
+                this.$root.custom.value.overlay = true
             }
         },
         close() {
             this.$el.nextSibling.close()
 
             if (this.overlay) {
-                this.$root.custom.overlay = false
+                this.$root.custom.value.overlay = false
             }
 
             if (this.showUntilClose) {
