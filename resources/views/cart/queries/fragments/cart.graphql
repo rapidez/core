@@ -160,6 +160,7 @@ fragment cart on Cart {
         }
         discounts {
             label
+            applied_to
             amount {
                 value
             }
