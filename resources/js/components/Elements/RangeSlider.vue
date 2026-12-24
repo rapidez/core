@@ -23,10 +23,7 @@ export default {
     },
 
     data() {
-        return {
-            minValue: null,
-            maxValue: null,
-        }
+        return this.hasRange() ? this.valuesFromProps() : { minValue: null, maxValue: null }
     },
 
     watch: {
@@ -43,7 +40,7 @@ export default {
         },
 
         range() {
-            if (this.range.min == this.range.max && this.range.min == 0) {
+            if (!this.hasRange()) {
                 return
             }
 
@@ -62,9 +59,19 @@ export default {
     },
 
     methods: {
+        hasRange() {
+            return !(this.range.min == this.range.max && this.range.min == 0)
+        },
+
+        valuesFromProps() {
+            return {
+                minValue: this.current.min ?? this.range.min,
+                maxValue: this.current.max ?? this.range.max,
+            }
+        },
+
         updateFromProps() {
-            this.minValue = this.current.min ?? this.range.min
-            this.maxValue = this.current.max ?? this.range.max
+            Object.assign(this, this.valuesFromProps())
         },
 
         percentage(amount) {

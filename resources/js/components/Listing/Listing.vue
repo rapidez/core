@@ -46,6 +46,9 @@ export default {
         configCallback: {
             type: Function,
         },
+        ssrId: {
+            type: String,
+        },
         useSearchTitle: {
             type: Boolean,
             default: false,
@@ -56,17 +59,18 @@ export default {
         },
     },
 
-    data: () => ({
-        searchkit: null,
-        searchClient: null,
-        destroyed: false,
-        utmFields: [],
-        instantSearchInstance: null,
-        uiState: {},
-        // POC: the server rendered listing is shown until this one has results.
-        ssrReplaced: import.meta.env.SSR || !document.querySelector('[data-ssr-listing]'),
-        ssrHydrating: false,
-    }),
+    data() {
+        return {
+            searchkit: null,
+            searchClient: null,
+            destroyed: false,
+            utmFields: [],
+            instantSearchInstance: null,
+            uiState: {},
+            ssrReplaced: import.meta.env.SSR || !this.ssrElement(),
+            ssrHydrating: false,
+        }
+    },
 
     render() {
         return this.$slots.default(this)
@@ -138,6 +142,10 @@ export default {
     },
 
     methods: {
+        ssrElement() {
+            return this.ssrId ? document.querySelector(`[data-ssr-listing="${this.ssrId}"]`) : null
+        },
+
         // POC: start with the results from the server render, so there is no
         // search request needed for the first render.
         useSsrResults(instantSearchInstance) {
@@ -145,7 +153,7 @@ export default {
                 return
             }
 
-            const element = document.getElementById('ssr-listing-results')
+            const element = this.ssrId ? document.getElementById(`${this.ssrId}-results`) : null
             const results = element ? JSON.parse(element.textContent) : null
             element?.remove()
 
@@ -190,13 +198,17 @@ export default {
                             }
 
                             const onRender = () => {
+                                if (this.ssrHydrating) {
+                                    return
+                                }
+
                                 if (!instantSearchInstance.helper?.lastResults && instantSearchInstance.status !== 'error') {
                                     return
                                 }
 
                                 instantSearchInstance.removeListener('render', onRender)
                                 this.ssrReplaced = true
-                                this.$nextTick(() => document.querySelector('[data-ssr-listing]')?.remove())
+                                this.$nextTick(() => this.ssrElement()?.remove())
                             }
 
                             instantSearchInstance.addListener('render', onRender)
@@ -397,6 +409,7 @@ export default {
 
             return resultCount / totalHits > minProductPercentage / 100
         },
+
         isRelevantRange(filterCode, minProductPercentage = null) {
             if (Object.keys(this.instantSearchInstance?.helper?.state?.numericRefinements?.[filterCode] || {}).length) {
                 return true

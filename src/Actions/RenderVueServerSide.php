@@ -3,8 +3,10 @@
 namespace Rapidez\Core\Actions;
 
 use Exception;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Rapidez\Core\Facades\Rapidez;
 use Rapidez\Core\Http\Controllers\ConfigController;
 use Throwable;
@@ -15,7 +17,17 @@ use Throwable;
 // template is returned, so the page renders like it always did.
 class RenderVueServerSide
 {
-    public function __invoke(string $template): string
+    protected static int $count = 0;
+
+    public function view(string $view, array $data = []): string
+    {
+        static::$count++;
+        $id = 'ssr-listing-' . static::$count;
+
+        return $this(view($view, ['ssrId' => $id] + $data)->render(), $id);
+    }
+
+    public function __invoke(string $template, string $id): string
     {
         if (! config('rapidez.ssr.enabled') || ! $ssr = $this->render($template)) {
             return $template;
@@ -23,13 +35,13 @@ class RenderVueServerSide
 
         app('view')->startPush(
             'foot',
-            '<script type="application/json" id="ssr-listing-results">'
+            '<script type="application/json" id="' . $id . '-results">'
             . json_encode($ssr['results'][0] ?? null, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)
             . '</script>',
         );
 
         return '<!-- SSR: ' . e(json_encode($ssr['timings'] + ['php_total' => $ssr['php_total']])) . ' -->'
-            . '<div v-pre data-ssr-listing>' . $ssr['html'] . '</div>'
+            . '<div v-pre data-ssr-listing="' . $id . '">' . $ssr['html'] . '</div>'
             . $template;
     }
 
@@ -45,6 +57,13 @@ class RenderVueServerSide
                     'config'   => $this->config(),
                 ]);
 
+            if ($response->status() === 503) {
+                request()->attributes->set('rapidez-ssr-failed', true);
+                Log::warning('SSR skipped, too many renders are waiting');
+
+                return null;
+            }
+
             if (! $response->successful()) {
                 report(new Exception('SSR failed: ' . $response->json('error', $response->body())));
 
@@ -52,6 +71,11 @@ class RenderVueServerSide
             }
 
             return $response->json() + ['php_total' => round((microtime(true) - $start) * 1000)];
+        } catch (ConnectionException $e) {
+            request()->attributes->set('rapidez-ssr-failed', true);
+            report($e);
+
+            return null;
         } catch (Throwable $e) {
             report($e);
 

@@ -16,3 +16,4 @@ export { default as SortBy } from 'vue-instantsearch/vue3/es/src/components/Sort
 export { default as Pagination } from 'vue-instantsearch/vue3/es/src/components/Pagination.vue.js'
 export { default as Stats } from 'vue-instantsearch/vue3/es/src/components/Stats.vue.js'
 export { default as StatsAnalytics } from './components/Search/AisStatsAnalytics.vue'
+export { default as RangeSlider } from './components/Elements/RangeSlider.vue'
