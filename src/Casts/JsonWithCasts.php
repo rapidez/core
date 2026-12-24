@@ -36,6 +36,7 @@ class JsonWithCasts implements CastsAttributes
             return $data;
         }
 
+        // Unfortunately, the only good way to cast things via laravel is instantiating a model.
         $caster = (new Model)
             ->mergeCasts($this->casts)
             ->setRawAttributes($data);
