@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
 use Illuminate\View\View as ViewComponent;
 use Laravel\Mcp\Server\Tool;
 use Lcobucci\JWT\Validation\RequiredConstraintsViolated;
+use Rapidez\Core\Actions\RenderVueServerSide;
 use Rapidez\Core\Auth\MagentoCartTokenGuard;
 use Rapidez\Core\Auth\MagentoCustomerTokenGuard;
 use Rapidez\Core\Commands\IndexCommand;
@@ -251,7 +252,7 @@ class RapidezServiceProvider extends ServiceProvider
         });
 
         Blade::directive('ssr', function ($expression) {
-            return "<?php echo app(\Rapidez\Core\Actions\RenderVueServerSide::class)->view({$expression}, \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])); ?>";
+            return "<?php echo app(\Rapidez\Core\Actions\RenderVueServerSide::class)({$expression}, \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])); ?>";
         });
 
         Blade::directive('turboframe', function (string $frame) {
@@ -524,6 +525,7 @@ elseif (!app()->environment('production')) { echo 'Turbo frame \"' . {$frame} .'
     protected function registerBindings(): self
     {
         $this->app->singleton('rapidez', Rapidez::class);
+        $this->app->scoped(RenderVueServerSide::class);
         $this->app->bind('widget-directive', WidgetDirective::class);
 
         return $this;
