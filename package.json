@@ -6,7 +6,8 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
-        "prod": "vite build"
+        "prod": "vite build",
+        "test": "node --test --test-force-exit --test-timeout=10000 \"tests/node/*.test.js\""
     },
     "devDependencies": {
         "@axe-core/playwright": "^4.10.2",
