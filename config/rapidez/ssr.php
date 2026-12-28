@@ -9,7 +9,7 @@ return [
     'url' => env('RAPIDEZ_SSR_URL', 'http://127.0.0.1:13714'),
 
     // Seconds to wait for the render server before rendering without SSR.
-    'timeout' => env('RAPIDEZ_SSR_TIMEOUT', 2),
+    'timeout' => env('RAPIDEZ_SSR_TIMEOUT', 3),
 
     // Every render gets a new process, this many are kept ready and can render at the same time.
     'processes' => env('RAPIDEZ_SSR_PROCESSES', 2),
@@ -18,7 +18,7 @@ return [
     'memory' => env('RAPIDEZ_SSR_MEMORY', 512),
 
     // Renders that can wait for their turn, more are refused and rendered without SSR.
-    'queue' => env('RAPIDEZ_SSR_QUEUE', 5),
+    'queue' => env('RAPIDEZ_SSR_QUEUE', 1),
 
     // Only render server side when the url has no other query parameters than these.
     'allowed_query_strings' => ['q', 'page'],
