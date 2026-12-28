@@ -7,6 +7,8 @@ use Symfony\Component\Process\Process;
 
 class SsrProcess
 {
+    public const RECOMMENDED_NODE_VERSION = '26.15.1';
+
     public function __construct(protected SsrClient $client) {}
 
     public function create(): Process
@@ -26,9 +28,17 @@ class SsrProcess
 
     public function canBlockNetwork(): bool
     {
-        $process = new Process(['node', '-p', 'process.allowedNodeEnvironmentFlags.has("--allow-net")']);
+        return $this->evaluate('process.allowedNodeEnvironmentFlags.has("--allow-net")') === 'true';
+    }
 
-        return trim($process->mustRun()->getOutput()) === 'true';
+    public function hasRecommendedNodeVersion(): bool
+    {
+        return version_compare($this->evaluate('process.versions.node'), self::RECOMMENDED_NODE_VERSION, '>=');
+    }
+
+    protected function evaluate(string $expression): string
+    {
+        return trim((new Process(['node', '-p', $expression]))->mustRun()->getOutput());
     }
 
     protected function permissions(): array

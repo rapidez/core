@@ -27,6 +27,10 @@ class SsrCommand extends Command
             return self::FAILURE;
         }
 
+        if (! $ssr->hasRecommendedNodeVersion()) {
+            $this->warn('This Node version has known security issues, update to Node ' . SsrProcess::RECOMMENDED_NODE_VERSION . ' or higher.');
+        }
+
         $process = $ssr->create();
         $this->forwardSignals($process);
 
