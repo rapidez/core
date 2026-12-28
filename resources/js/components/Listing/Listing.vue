@@ -2,6 +2,7 @@
 import { user } from '../../stores/useUser'
 import { history } from 'instantsearch.js/es/lib/routers'
 import InstantSearchMixin from '../Search/InstantSearchMixin.vue'
+import SsrResultsMixin from './SsrResultsMixin.vue'
 import Pagination from 'vue-instantsearch/vue3/es/src/components/Pagination.vue.js'
 import SearchBox from 'vue-instantsearch/vue3/es/src/components/SearchBox.vue.js'
 import RangeInput from 'vue-instantsearch/vue3/es/src/components/RangeInput.vue.js'
@@ -12,7 +13,7 @@ import { toRaw } from 'vue'
 import { instantsearchMiddlewares } from '../../stores/useInstantsearchMiddlewares'
 
 export default {
-    mixins: [InstantSearchMixin],
+    mixins: [InstantSearchMixin, SsrResultsMixin],
     components: {
         Pagination,
         SearchBox,
@@ -63,9 +64,6 @@ export default {
         utmFields: [],
         instantSearchInstance: null,
         uiState: {},
-        // POC: the server rendered listing is shown until this one has results.
-        ssrReplaced: import.meta.env.SSR || !document.querySelector('[data-ssr-listing]'),
-        ssrHydrating: false,
     }),
 
     render() {
@@ -138,73 +136,19 @@ export default {
     },
 
     methods: {
-        // POC: start with the results from the server render, so there is no
-        // search request needed for the first render.
-        useSsrResults(instantSearchInstance) {
-            if (import.meta.env.SSR || instantSearchInstance.started) {
-                return
-            }
-
-            const element = document.getElementById('ssr-listing-results')
-            const results = element ? JSON.parse(element.textContent) : null
-            element?.remove()
-
-            if (results) {
-                instantSearchInstance._initialResults = results
-                // The widgets are async components, added after start(). By default
-                // instantsearch only skips the search for widgets added in the
-                // same tick, so we reset that ourselves once they're loaded.
-                instantSearchInstance._manuallyResetScheduleSearch = true
-                this.ssrHydrating = true
-                this.requestCount++
-            }
-        },
-
-        finishSsrHydration(instantSearchInstance) {
-            if (!this.ssrHydrating) {
-                return
-            }
-
-            import('../../instantsearch-components').then(() =>
-                setTimeout(() => {
-                    this.ssrHydrating = false
-                    instantSearchInstance._resetScheduleSearch?.()
-                    instantSearchInstance.scheduleRender()
-                }),
-            )
-        },
-
         getMiddlewares() {
             return [
                 ({ instantSearchInstance }) => {
                     this.instantSearchInstance = instantSearchInstance
-                    this.useSsrResults(instantSearchInstance)
-
                     return {
                         onStateChange: ({ uiState }) => {
                             this.uiState = uiState
                         },
-                        subscribe: () => {
-                            if (this.ssrReplaced) {
-                                return
-                            }
-
-                            const onRender = () => {
-                                if (!instantSearchInstance.helper?.lastResults && instantSearchInstance.status !== 'error') {
-                                    return
-                                }
-
-                                instantSearchInstance.removeListener('render', onRender)
-                                this.ssrReplaced = true
-                                this.$nextTick(() => document.querySelector('[data-ssr-listing]')?.remove())
-                            }
-
-                            instantSearchInstance.addListener('render', onRender)
-                        },
-                        started: () => this.finishSsrHydration(instantSearchInstance),
+                        subscribe: () => {},
                         unsubscribe: () => {},
                     }
                 },
+                this.ssrMiddleware,
                 ...instantsearchMiddlewares,
             ]
         },

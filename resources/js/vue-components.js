@@ -112,10 +112,6 @@ document.addEventListener('vue:loaded', function (event) {
         defineAsyncComponent(() => import('./components/Popup.vue')),
     )
     vue.component(
-        'range-slider',
-        defineAsyncComponent(() => import('./components/Elements/RangeSlider.vue')),
-    )
-    vue.component(
         'recently-viewed',
         defineAsyncComponent(() => import('./components/RecentlyViewed.vue')),
     )

@@ -6,7 +6,8 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
-        "prod": "vite build"
+        "prod": "vite build && vite build --config vendor/rapidez/core/vite.config.ssr.js",
+        "test": "node --test --test-force-exit --test-timeout=10000 \"tests/node/*.test.js\""
     },
     "devDependencies": {
         "@axe-core/playwright": "^4.10.2",
@@ -34,12 +35,12 @@
         "playwright-lighthouse": "^4.0.0",
         "rollup": "^4.24.0",
         "rollup-plugin-visualizer": "^7.0.0",
-        "searchkit": "^4.18.0",
+        "searchkit": "^4.19.3",
         "tailwind-scrollbar-hide": "^4.0.0",
         "tailwindcss": "^4.2.1",
         "universal-cookie": "^8.1.2",
         "vite": "^8.0",
-        "vue": "^3.5.23",
+        "vue": "^3.5.46",
         "vue-cookies": "^1.8.2",
         "vue-instantsearch": "^4.19.13",
         "vue3-click-away": "^1.2.4"

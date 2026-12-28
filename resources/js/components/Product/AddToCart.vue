@@ -70,17 +70,11 @@ export default {
     }),
 
     created() {
-        // POC: mounted() doesn't run server side, without this the prices are 0.
-        if (import.meta.env.SSR) {
-            this.qty = this.defaultQty
-            this.calculatePrices()
-        }
+        this.qty = this.defaultQty
+        this.calculatePrices()
     },
 
     mounted() {
-        this.qty = this.defaultQty
-        this.calculatePrices()
-
         this.$nextTick(() => {
             this.setDefaultOptions()
             this.setDefaultCustomSelectedOptions()

@@ -2,56 +2,77 @@
 
 namespace Rapidez\Core\Actions;
 
-use Exception;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Rapidez\Core\Facades\Rapidez;
 use Rapidez\Core\Http\Controllers\ConfigController;
 use Throwable;
 
-// POC: sends a Vue template (the Blade output of @ssr) to the Node render
-// server and returns the rendered HTML in front of the template, with the
-// search results pushed to the foot. When SSR is disabled or fails only the
-// template is returned, so the page renders like it always did.
 class RenderVueServerSide
 {
-    public function __invoke(string $template): string
+    protected int $count = 0;
+
+    public function __construct(protected RequestSsrRender $requestSsrRender) {}
+
+    public function __invoke(string $view, array $data = []): string
     {
-        if (! config('rapidez.ssr.enabled') || ! $ssr = $this->render($template)) {
+        $this->count++;
+        $id = 'ssr-listing-' . $this->count;
+        $template = view($view, ['ssrId' => $id] + $data)->render();
+
+        if (! $this->shouldRender() || ! $ssr = $this->render($template)) {
             return $template;
         }
 
         app('view')->startPush(
             'foot',
-            '<script type="application/json" id="ssr-listing-results">'
+            '<script type="application/json" id="' . $id . '-results">'
             . json_encode($ssr['results'][0] ?? null, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)
             . '</script>',
         );
 
-        return '<!-- SSR: ' . e(json_encode($ssr['timings'] + ['php_total' => $ssr['php_total']])) . ' -->'
-            . '<div v-pre data-ssr-listing>' . $ssr['html'] . '</div>'
+        return $this->timings($ssr)
+            . '<div v-pre data-ssr-listing="' . $id . '">' . $ssr['html'] . '</div>'
             . $template;
+    }
+
+    protected function timings(array $ssr): string
+    {
+        return config('app.debug')
+            ? '<!-- SSR: ' . e(json_encode($ssr['timings'] + ['php_total' => $ssr['php_total']])) . ' -->'
+            : '';
+    }
+
+    protected function shouldRender(): bool
+    {
+        return config('rapidez.ssr.enabled') && ! array_diff(
+            array_keys(request()->query()),
+            config('rapidez.ssr.allowed_query_strings'),
+            $this->ignoredQueryStrings(),
+        );
+    }
+
+    protected function ignoredQueryStrings(): array
+    {
+        return array_filter(
+            array_keys(request()->query()),
+            fn ($key) => Str::is(config('rapidez.ssr.ignored_query_strings'), $key),
+        );
     }
 
     protected function render(string $template): ?array
     {
         try {
-            $start = microtime(true);
+            $ignoredQueryStrings = $this->ignoredQueryStrings();
 
-            $response = Http::timeout(config('rapidez.ssr.timeout'))
-                ->post(rtrim(config('rapidez.ssr.url'), '/') . '/render', [
-                    'url'      => request()->fullUrl(),
-                    'template' => $template,
-                    'config'   => $this->config(),
-                ]);
-
-            if (! $response->successful()) {
-                report(new Exception('SSR failed: ' . $response->json('error', $response->body())));
-
-                return null;
-            }
-
-            return $response->json() + ['php_total' => round((microtime(true) - $start) * 1000)];
+            return ($this->requestSsrRender)([
+                'url'              => request()->fullUrlWithoutQuery($ignoredQueryStrings),
+                'template'         => $template,
+                'config'           => $this->config(),
+                'allowed_requests' => $this->allowedRequests(),
+                'max_requests'     => (int) config('rapidez.ssr.max_requests'),
+            ], remember: (bool) $ignoredQueryStrings);
         } catch (Throwable $e) {
             report($e);
 
@@ -59,14 +80,18 @@ class RenderVueServerSide
         }
     }
 
-    // The same config as config.js plus the per request frontend config.
+    protected function allowedRequests(): array
+    {
+        return collect(config('rapidez.ssr.allowed_requests'))
+            ->map(fn ($request) => explode(' ', $request, 2))
+            ->map(fn ($request) => ['method' => $request[0], 'url' => url($request[1])])
+            ->prepend(['method' => 'POST', 'url' => rtrim(config('rapidez.es_url'), '/') . '/_msearch'])
+            ->all();
+    }
+
     protected function config(): array
     {
-        // TODO: Replace with a frontend config hook, this runs the layout composers twice.
-        if (! request()->attributes->get('rapidez-ssr-composed')) {
-            request()->attributes->set('rapidez-ssr-composed', true);
-            app('view')->callComposer(view('rapidez::layouts.app'));
-        }
+        $this->runLayoutComposers();
 
         $config = Cache::rememberForever(
             'ssr-config-' . config('rapidez.store') . '-' . Rapidez::getCacheKey(),
@@ -77,5 +102,20 @@ class RenderVueServerSide
         );
 
         return array_merge($config, config('frontend') ?? []);
+    }
+
+    protected function runLayoutComposers(): void
+    {
+        $originalFactory = View::getFacadeRoot();
+        $temporaryFactory = clone $originalFactory;
+        $temporaryFactory->share('__env', $temporaryFactory);
+
+        View::swap($temporaryFactory);
+
+        try {
+            $temporaryFactory->callComposer($temporaryFactory->make('rapidez::layouts.app'));
+        } finally {
+            View::swap($originalFactory);
+        }
     }
 }

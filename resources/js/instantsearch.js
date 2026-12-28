@@ -29,6 +29,7 @@ document.addEventListener('vue:loaded', function (event) {
     vue.component('ais-sort-by', component('SortBy'))
     vue.component('ais-pagination', component('Pagination'))
     vue.component('ais-stats', component('Stats'))
+    vue.component('range-slider', component('RangeSlider'))
 
     // Custom component
     vue.component('ais-stats-analytics', component('StatsAnalytics'))
