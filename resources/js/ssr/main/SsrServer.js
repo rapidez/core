@@ -1,10 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import http from 'node:http'
 import process from 'node:process'
-import { AppLoadError } from './Renderer.js'
 
 const maxBodySize = 10 * 1024 * 1024
-const maxRenderTime = 10000
 const hash = (value) => createHash('sha256').update(value).digest()
 
 export class SsrServer {
@@ -16,11 +14,9 @@ export class SsrServer {
         'POST /render': (request, response) => this.#render(request, response),
     }
 
-    constructor({ renderer, queue, token, memoryLimit }) {
-        this.renderer = renderer
-        this.queue = queue
+    constructor({ pool, token }) {
+        this.pool = pool
         this.authorization = hash(`Bearer ${token}`)
-        this.memoryLimit = memoryLimit
     }
 
     listen(port) {
@@ -57,34 +53,22 @@ export class SsrServer {
     }
 
     async #render(request, response) {
+        const abort = new AbortController()
+        response.on('close', () => abort.abort())
+
         try {
             const payload = JSON.parse(await this.#readBody(request))
 
-            if (this.queue.isFull) {
+            if (this.pool.isFull) {
                 return this.#sendJson(response, 503, { error: 'Too many renders waiting' })
             }
 
-            this.#sendJson(response, 200, await this.queue.add(() => this.#renderInTime(request, payload)))
+            this.#sendJson(response, 200, await this.pool.render(payload, abort.signal))
         } catch (error) {
-            this.#handleError(error, response)
-        }
-
-        if (process.memoryUsage().heapUsed > this.memoryLimit) {
-            this.stop('memory limit reached')
-        }
-    }
-
-    async #renderInTime(request, payload) {
-        if (request.socket.destroyed) {
-            return null
-        }
-
-        const timer = setTimeout(() => this.stop('a render took too long'), maxRenderTime)
-
-        try {
-            return await this.renderer.render(payload)
-        } finally {
-            clearTimeout(timer)
+            if (!abort.signal.aborted) {
+                console.error(error.message)
+                this.#sendJson(response, 500, { error: error.message })
+            }
         }
     }
 
@@ -103,15 +87,6 @@ export class SsrServer {
         }
 
         return Buffer.concat(chunks).toString()
-    }
-
-    #handleError(error, response) {
-        console.error(error)
-        this.#sendJson(response, 500, { error: error.message })
-
-        if (error instanceof AppLoadError) {
-            this.stop('the app could not be loaded')
-        }
     }
 
     #sendJson(response, status, data) {

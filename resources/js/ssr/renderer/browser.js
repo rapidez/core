@@ -1,4 +1,4 @@
-// POC: a fake browser environment so the existing Rapidez modules, which
+// A fake browser environment so the existing Rapidez modules, which
 // expect `window` and `document`, can be imported and rendered in Node.
 // Must be imported before anything else in the SSR entry.
 import { Window } from 'happy-dom'
@@ -83,30 +83,6 @@ globalThis.config = {}
 // Stubs for globals that are only used on interaction.
 globalThis.Turbo = { visit: () => {} }
 
-export function clearStorage() {
-    browser.localStorage.clear()
-    browser.sessionStorage.clear()
-}
-
 export function setUrl(url) {
     browser.happyDOM.setURL(url)
-}
-
-let addedListeners = null
-for (const target of [browser, browser.document]) {
-    const addEventListener = target.addEventListener
-    target.addEventListener = function (...args) {
-        addedListeners?.push([this, args])
-
-        return addEventListener.apply(this, args)
-    }
-}
-
-export function trackListeners() {
-    addedListeners = []
-
-    return () => {
-        addedListeners.forEach(([target, [type, listener, options]]) => target.removeEventListener(type, listener, options))
-        addedListeners = null
-    }
 }

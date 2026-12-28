@@ -4,7 +4,7 @@ namespace Rapidez\Core\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
-use Rapidez\Core\SsrClient;
+use Rapidez\Core\Ssr\SsrClient;
 
 class SsrStopCommand extends Command
 {

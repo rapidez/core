@@ -66,15 +66,26 @@ class RenderVueServerSide
             $ignoredQueryStrings = $this->ignoredQueryStrings();
 
             return ($this->requestSsrRender)([
-                'url'      => request()->fullUrlWithoutQuery($ignoredQueryStrings),
-                'template' => $template,
-                'config'   => $this->config(),
+                'url'              => request()->fullUrlWithoutQuery($ignoredQueryStrings),
+                'template'         => $template,
+                'config'           => $this->config(),
+                'allowed_requests' => $this->allowedRequests(),
+                'max_requests'     => (int) config('rapidez.ssr.max_requests'),
             ], remember: (bool) $ignoredQueryStrings);
         } catch (Throwable $e) {
             report($e);
 
             return null;
         }
+    }
+
+    protected function allowedRequests(): array
+    {
+        return collect(config('rapidez.ssr.allowed_requests'))
+            ->map(fn ($request) => explode(' ', $request, 2))
+            ->map(fn ($request) => ['method' => $request[0], 'url' => url($request[1])])
+            ->prepend(['method' => 'POST', 'url' => rtrim(config('rapidez.es_url'), '/') . '/_msearch'])
+            ->all();
     }
 
     // The same config as config.js plus the per request frontend config.

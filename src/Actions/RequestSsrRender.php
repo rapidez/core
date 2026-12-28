@@ -7,7 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Rapidez\Core\Exceptions\SsrBusyException;
 use Rapidez\Core\Exceptions\SsrUnavailableException;
-use Rapidez\Core\SsrClient;
+use Rapidez\Core\Ssr\SsrClient;
 
 class RequestSsrRender
 {
