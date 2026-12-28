@@ -83,6 +83,11 @@ globalThis.config = {}
 // Stubs for globals that are only used on interaction.
 globalThis.Turbo = { visit: () => {} }
 
+export function clearStorage() {
+    browser.localStorage.clear()
+    browser.sessionStorage.clear()
+}
+
 export function setUrl(url) {
     browser.happyDOM.setURL(url)
 }

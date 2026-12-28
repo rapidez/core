@@ -1,4 +1,4 @@
-import { setUrl, trackListeners } from './dom.js'
+import { clearStorage, setUrl, trackListeners } from './dom.js'
 import { createRapidezApp } from '../root'
 import { createSSRApp, effectScope } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -119,6 +119,7 @@ export async function render({ url, template, config }) {
         ssr.scopes.forEach((componentScope) => componentScope.stop())
         scope.stop()
         removeListeners()
+        clearStorage()
     }
 }
 

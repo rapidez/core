@@ -5,12 +5,14 @@ namespace Rapidez\Core\Actions;
 use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Rapidez\Core\Exceptions\SsrBusyException;
 use Rapidez\Core\Exceptions\SsrUnavailableException;
+use Rapidez\Core\SsrClient;
 
 class RequestSsrRender
 {
+    public function __construct(protected SsrClient $client) {}
+
     public function __invoke(array $payload, bool $remember = false): array
     {
         return $remember ? $this->remember($payload) : $this->request($payload);
@@ -32,8 +34,7 @@ class RequestSsrRender
         $start = microtime(true);
 
         try {
-            $response = Http::timeout(config('rapidez.ssr.timeout'))
-                ->post(rtrim(config('rapidez.ssr.url'), '/') . '/render', $payload);
+            $response = $this->client->request(config('rapidez.ssr.timeout'))->post('render', $payload);
         } catch (ConnectionException $e) {
             throw new SsrUnavailableException('SSR unavailable: ' . $e->getMessage(), previous: $e);
         }
