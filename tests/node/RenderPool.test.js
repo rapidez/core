@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import http from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import process from 'node:process'
 import { after, test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
@@ -74,4 +77,19 @@ test('the render process has no network access', { skip: !canBlockNetwork && 'Ne
 
     assert.equal(network, 'ERR_ACCESS_DENIED')
     assert.equal(requests, 0)
+})
+
+test('the render process can not write files or read secrets', async (t) => {
+    const directory = mkdtempSync(join(tmpdir(), 'rapidez-ssr-'))
+    t.after(() => rmSync(directory, { recursive: true }))
+    process.env.SECRET = 'secret'
+
+    const run = async (script) => (await pool.render({ script }, signal)).output
+    const file = JSON.stringify(join(directory, 'file'))
+
+    assert.equal(await run(`(await import('node:fs')).writeFileSync(${file}, 'x')`), 'ERR_ACCESS_DENIED')
+    assert.equal(await run(`new (await import('node:sqlite')).DatabaseSync(${file})`), 'ERR_UNKNOWN_BUILTIN_MODULE')
+    assert.equal(await run(`return (await import('node:process')).env.SECRET ?? 'no secret'`), 'no secret')
+    await assert.rejects(run(`(await import('node:v8')).setFlagsFromString('--trace-turbo')`), /The render process stopped/)
+    assert.deepEqual(readdirSync(directory), [])
 })

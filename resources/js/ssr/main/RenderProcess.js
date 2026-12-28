@@ -3,6 +3,7 @@ import process from 'node:process'
 import { RequestProxy } from './RequestProxy.js'
 
 const mainProcessOnly = ['--allow-child-process', '--allow-net']
+const blockWritingAroundPermissions = ['--no-experimental-sqlite', '--freeze-flags-after-init']
 
 class RenderProcessStopped extends Error {
     status = 502
@@ -21,6 +22,7 @@ export class RenderProcess {
             env: { NODE_ENV, TZ },
             execArgv: [
                 ...process.execArgv.filter((argument) => !mainProcessOnly.includes(argument)),
+                ...blockWritingAroundPermissions,
                 `--max-old-space-size=${memoryLimit}`,
                 '--disable-warning=ExperimentalWarning',
             ],

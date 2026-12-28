@@ -6,6 +6,8 @@ const request = (url) =>
         (error) => error.cause?.code ?? error.code,
     )
 
+const run = (script) => new Function(`return (async () => { ${script} })()`)().catch((error) => error.code)
+
 process.on('message', async ({ type, payload }) => {
     if (type !== 'render') {
         return
@@ -16,7 +18,8 @@ process.on('message', async ({ type, payload }) => {
     }
 
     const network = payload.url && (await request(payload.url))
-    process.send({ type: 'rendered', result: { pid: process.pid, payload, network } })
+    const output = payload.script && (await run(payload.script))
+    process.send({ type: 'rendered', result: { pid: process.pid, payload, network, output } })
 })
 
 process.send({ type: 'ready' })
