@@ -3,6 +3,7 @@
 namespace Rapidez\Core\Actions;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Rapidez\Core\Facades\Rapidez;
 use Rapidez\Core\Http\Controllers\ConfigController;
@@ -88,14 +89,9 @@ class RenderVueServerSide
             ->all();
     }
 
-    // The same config as config.js plus the per request frontend config.
     protected function config(): array
     {
-        // TODO: Replace with a frontend config hook, this runs the layout composers twice.
-        if (! request()->attributes->get('rapidez-ssr-composed')) {
-            request()->attributes->set('rapidez-ssr-composed', true);
-            app('view')->callComposer(view('rapidez::layouts.app'));
-        }
+        $this->runLayoutComposers();
 
         $config = Cache::rememberForever(
             'ssr-config-' . config('rapidez.store') . '-' . Rapidez::getCacheKey(),
@@ -106,5 +102,20 @@ class RenderVueServerSide
         );
 
         return array_merge($config, config('frontend') ?? []);
+    }
+
+    protected function runLayoutComposers(): void
+    {
+        $originalFactory = View::getFacadeRoot();
+        $temporaryFactory = clone $originalFactory;
+        $temporaryFactory->share('__env', $temporaryFactory);
+
+        View::swap($temporaryFactory);
+
+        try {
+            $temporaryFactory->callComposer($temporaryFactory->make('rapidez::layouts.app'));
+        } finally {
+            View::swap($originalFactory);
+        }
     }
 }

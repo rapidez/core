@@ -80,6 +80,25 @@ class SsrTest extends TestCase
     }
 
     #[Test]
+    public function layout_composers_only_add_config()
+    {
+        $this->fakeRender();
+        View::composer('rapidez::layouts.app', function ($view) {
+            config(['frontend.from_composer' => true]);
+            $view->getFactory()->startPush('foot', 'pushed by view');
+            View::startPush('foot', 'pushed by facade');
+            Blade::render("@push('foot') pushed by template @endpush");
+        });
+        Route::middleware('web')->get('ssr-stack-test', fn () => Blade::render("@ssr('test::listing') @stack('foot')"));
+
+        $this->visit('/ssr-stack-test')
+            ->assertSee('ssr-listing-1-results')
+            ->assertDontSee('pushed by');
+
+        Http::assertSent(fn (Request $request) => $request['config']['from_composer'] === true);
+    }
+
+    #[Test]
     #[DataProvider('urls')]
     public function only_urls_with_known_parameters_are_rendered(string $url, bool $rendered)
     {
