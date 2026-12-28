@@ -2,17 +2,14 @@ import path from 'path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-// POC: builds the SSR render server to bootstrap/ssr/server.js
-// Run it with: php artisan rapidez:ssr
 export default defineConfig({
     plugins: [vue()],
     publicDir: false,
     resolve: {
         preserveSymlinks: true,
         alias: {
-            '@': path.resolve(__dirname, './resources/js'),
-            Vendor: path.resolve(__dirname, './vendor'),
-            'rapidez-ssr-app': path.resolve(__dirname, './resources/js/app.js'),
+            '@': path.resolve('resources/js'),
+            Vendor: path.resolve('vendor'),
         },
     },
     build: {

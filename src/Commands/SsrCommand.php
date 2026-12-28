@@ -27,10 +27,6 @@ class SsrCommand extends Command
             return self::FAILURE;
         }
 
-        if (! $ssr->canBlockNetwork()) {
-            $this->warn('This Node version can not block network access from templates, use Node 25 or higher.');
-        }
-
         $process = $ssr->create();
         $this->forwardSignals($process);
 
@@ -41,8 +37,8 @@ class SsrCommand extends Command
     {
         return match (true) {
             ! config('rapidez.ssr.enabled') => 'SSR is not enabled, set RAPIDEZ_SSR=true to enable it.',
-            ! file_exists($ssr->bundle())   => 'SSR bundle not found, build it with: node_modules/.bin/vite build --config vite.config.ssr.js',
-            ! $ssr->supportsPermissions()   => 'The SSR server needs a Node version with the permission model, use Node 22.13 or higher.',
+            ! file_exists($ssr->bundle())   => 'SSR bundle not found, build it with: pnpm run prod',
+            ! $ssr->canBlockNetwork()       => 'This Node version can not block network access from templates, use Node 26 or higher.',
             default                         => null,
         };
     }

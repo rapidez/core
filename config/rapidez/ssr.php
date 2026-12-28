@@ -2,7 +2,7 @@
 
 return [
     // Render listings server side with the Node render server.
-    // Build it with: node_modules/.bin/vite build --config vite.config.ssr.js
+    // Build it with: pnpm run prod
     // Run it with: php artisan rapidez:ssr
     'enabled' => env('RAPIDEZ_SSR', false),
 

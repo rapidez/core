@@ -14,74 +14,44 @@ const browser = new Window({
     },
 })
 
-const forward = [
-    'document',
-    'location',
-    'history',
-    'navigator',
-    'localStorage',
-    'sessionStorage',
-    'screen',
-    'innerWidth',
-    'innerHeight',
-    'Node',
-    'Element',
-    'HTMLElement',
-    'HTMLInputElement',
-    'DocumentFragment',
-    'Text',
-    'Event',
-    'CustomEvent',
-    'EventTarget',
-    'KeyboardEvent',
-    'MouseEvent',
-    'FocusEvent',
-    'InputEvent',
-    'MutationObserver',
-    'IntersectionObserver',
-    'ResizeObserver',
-    'DOMParser',
-    'Image',
-    'getComputedStyle',
-    'matchMedia',
-    'requestAnimationFrame',
-    'cancelAnimationFrame',
-    'requestIdleCallback',
-    'scrollTo',
-    'addEventListener',
-    'removeEventListener',
-    'dispatchEvent',
-]
+const nodeGlobalsToReplace = ['navigator', 'localStorage', 'sessionStorage', 'Event', 'CustomEvent', 'EventTarget']
 
-for (let object = browser; object && object !== Object.prototype; object = Object.getPrototypeOf(object)) {
-    for (const key of Object.getOwnPropertyNames(object)) {
-        if (!(key in globalThis) && !forward.includes(key) && !['window', 'self', 'constructor'].includes(key)) {
-            forward.push(key)
-        }
+function browserGlobals() {
+    const names = new Set(nodeGlobalsToReplace)
+
+    for (let object = browser; object !== Object.prototype; object = Object.getPrototypeOf(object)) {
+        Object.getOwnPropertyNames(object)
+            .filter((name) => !(name in globalThis))
+            .forEach((name) => names.add(name))
     }
+
+    return names
 }
 
-for (const key of forward) {
-    Object.defineProperty(globalThis, key, {
-        configurable: true,
-        get: () => (typeof browser[key] === 'function' && !/^[A-Z]/.test(key) ? browser[key].bind(browser) : browser[key]),
-        set: (value) => Object.defineProperty(globalThis, key, { configurable: true, writable: true, value }),
-    })
+function readFromBrowser(name) {
+    const value = browser[name]
+    const isClass = /^[A-Z]/.test(name)
+
+    return typeof value === 'function' && !isClass ? value.bind(browser) : value
 }
+
+browserGlobals().forEach((name) => {
+    Object.defineProperty(globalThis, name, {
+        configurable: true,
+        get: () => readFromBrowser(name),
+        set: (value) => Object.defineProperty(globalThis, name, { configurable: true, writable: true, value }),
+    })
+})
 
 // In the browser `window` is the global object, so `window.config = ...`
 // makes `config` available as a bare global. Mimic that.
 globalThis.window = globalThis
 globalThis.self = globalThis
-globalThis.happyDOM = browser.happyDOM
 
 // In the browser config.js is loaded before the app, some modules read it on
 // import (helpers.js creates a number formatter with the locale). Here it's
 // set per request, so on import it's empty and those keep the default locale.
 globalThis.config = {}
-
-// Stubs for globals that are only used on interaction.
-globalThis.Turbo = { visit: () => {} }
 
 export function setUrl(url) {
     browser.happyDOM.setURL(url)

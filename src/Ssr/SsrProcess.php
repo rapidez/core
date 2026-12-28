@@ -7,8 +7,6 @@ use Symfony\Component\Process\Process;
 
 class SsrProcess
 {
-    protected ?array $supportedPermissions = null;
-
     public function __construct(protected SsrClient $client) {}
 
     public function create(): Process
@@ -26,32 +24,22 @@ class SsrProcess
         return base_path('bootstrap/ssr/server.js');
     }
 
-    public function supportsPermissions(): bool
-    {
-        return in_array('--permission', $this->supportedPermissions());
-    }
-
     public function canBlockNetwork(): bool
     {
-        return in_array('--allow-net', $this->supportedPermissions());
+        $process = new Process(['node', '-p', 'process.allowedNodeEnvironmentFlags.has("--allow-net")']);
+
+        return trim($process->mustRun()->getOutput()) === 'true';
     }
 
     protected function permissions(): array
     {
         return [
-            ...$this->supportedPermissions(),
+            '--permission',
+            '--allow-net',
             '--allow-child-process',
             '--allow-fs-read=' . dirname($this->bundle()),
             '--allow-fs-read=' . base_path('node_modules'),
         ];
-    }
-
-    protected function supportedPermissions(): array
-    {
-        return $this->supportedPermissions ??= array_values(array_intersect(
-            ['--permission', '--allow-net'],
-            explode("\n", (new Process(['node', '-p', '[...process.allowedNodeEnvironmentFlags].join("\n")']))->mustRun()->getOutput()),
-        ));
     }
 
     protected function environment(): array

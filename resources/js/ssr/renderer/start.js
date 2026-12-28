@@ -9,7 +9,7 @@ process.on('SIGTERM', () => {})
 process.on('SIGINT', () => {})
 
 async function loadRenderer() {
-    await import('rapidez-ssr-app')
+    await import('@/app.js')
 
     return new (await import('./PageRenderer.js')).PageRenderer()
 }

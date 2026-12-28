@@ -2,6 +2,7 @@
 import { user } from '../../stores/useUser'
 import { history } from 'instantsearch.js/es/lib/routers'
 import InstantSearchMixin from '../Search/InstantSearchMixin.vue'
+import SsrResultsMixin from './SsrResultsMixin.vue'
 import Pagination from 'vue-instantsearch/vue3/es/src/components/Pagination.vue.js'
 import SearchBox from 'vue-instantsearch/vue3/es/src/components/SearchBox.vue.js'
 import RangeInput from 'vue-instantsearch/vue3/es/src/components/RangeInput.vue.js'
@@ -12,7 +13,7 @@ import { toRaw } from 'vue'
 import { instantsearchMiddlewares } from '../../stores/useInstantsearchMiddlewares'
 
 export default {
-    mixins: [InstantSearchMixin],
+    mixins: [InstantSearchMixin, SsrResultsMixin],
     components: {
         Pagination,
         SearchBox,
@@ -46,9 +47,6 @@ export default {
         configCallback: {
             type: Function,
         },
-        ssrId: {
-            type: String,
-        },
         useSearchTitle: {
             type: Boolean,
             default: false,
@@ -59,18 +57,14 @@ export default {
         },
     },
 
-    data() {
-        return {
-            searchkit: null,
-            searchClient: null,
-            destroyed: false,
-            utmFields: [],
-            instantSearchInstance: null,
-            uiState: {},
-            ssrReplaced: import.meta.env.SSR || !this.ssrElement(),
-            ssrHydrating: false,
-        }
-    },
+    data: () => ({
+        searchkit: null,
+        searchClient: null,
+        destroyed: false,
+        utmFields: [],
+        instantSearchInstance: null,
+        uiState: {},
+    }),
 
     render() {
         return this.$slots.default(this)
@@ -142,81 +136,19 @@ export default {
     },
 
     methods: {
-        ssrElement() {
-            return this.ssrId ? document.querySelector(`[data-ssr-listing="${this.ssrId}"]`) : null
-        },
-
-        // POC: start with the results from the server render, so there is no
-        // search request needed for the first render.
-        useSsrResults(instantSearchInstance) {
-            if (import.meta.env.SSR || instantSearchInstance.started) {
-                return
-            }
-
-            const element = this.ssrId ? document.getElementById(`${this.ssrId}-results`) : null
-            const results = element ? JSON.parse(element.textContent) : null
-            element?.remove()
-
-            if (results) {
-                instantSearchInstance._initialResults = results
-                // The widgets are async components, added after start(). By default
-                // instantsearch only skips the search for widgets added in the
-                // same tick, so we reset that ourselves once they're loaded.
-                instantSearchInstance._manuallyResetScheduleSearch = true
-                this.ssrHydrating = true
-                this.requestCount++
-            }
-        },
-
-        finishSsrHydration(instantSearchInstance) {
-            if (!this.ssrHydrating) {
-                return
-            }
-
-            import('../../instantsearch-components').then(() =>
-                setTimeout(() => {
-                    this.ssrHydrating = false
-                    instantSearchInstance._resetScheduleSearch?.()
-                    instantSearchInstance.scheduleRender()
-                }),
-            )
-        },
-
         getMiddlewares() {
             return [
                 ({ instantSearchInstance }) => {
                     this.instantSearchInstance = instantSearchInstance
-                    this.useSsrResults(instantSearchInstance)
-
                     return {
                         onStateChange: ({ uiState }) => {
                             this.uiState = uiState
                         },
-                        subscribe: () => {
-                            if (this.ssrReplaced) {
-                                return
-                            }
-
-                            const onRender = () => {
-                                if (this.ssrHydrating) {
-                                    return
-                                }
-
-                                if (!instantSearchInstance.helper?.lastResults && instantSearchInstance.status !== 'error') {
-                                    return
-                                }
-
-                                instantSearchInstance.removeListener('render', onRender)
-                                this.ssrReplaced = true
-                                this.$nextTick(() => this.ssrElement()?.remove())
-                            }
-
-                            instantSearchInstance.addListener('render', onRender)
-                        },
-                        started: () => this.finishSsrHydration(instantSearchInstance),
+                        subscribe: () => {},
                         unsubscribe: () => {},
                     }
                 },
+                this.ssrMiddleware,
                 ...instantsearchMiddlewares,
             ]
         },
@@ -409,7 +341,6 @@ export default {
 
             return resultCount / totalHits > minProductPercentage / 100
         },
-
         isRelevantRange(filterCode, minProductPercentage = null) {
             if (Object.keys(this.instantSearchInstance?.helper?.state?.numericRefinements?.[filterCode] || {}).length) {
                 return true

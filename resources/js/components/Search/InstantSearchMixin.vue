@@ -12,17 +12,18 @@ export default {
         requestCount: 0,
     }),
     async mounted() {
-        this.searchkit = await this.initSearchkit()
-        this.searchClient = await this.initSearchClient()
+        await this.initSearch()
     },
-    // Only runs during SSR, where mounted() isn't called.
     async serverPrefetch() {
-        this.searchkit = await this.initSearchkit()
-        this.searchClient = await this.initSearchClient()
-        // The results are there when rendering server side.
+        await this.initSearch()
         this.requestCount = 1
     },
     methods: {
+        async initSearch() {
+            this.searchkit = await this.initSearchkit()
+            this.searchClient = await this.initSearchClient()
+        },
+
         async initSearchClient() {
             return Client(this.searchkit, await this.getInstantSearchClientConfig())
         },
@@ -62,18 +63,7 @@ export default {
         },
 
         async getSearchSettings() {
-            return {
-                ...config.searchkit,
-                // TODO: Remove when https://github.com/searchkit/searchkit/pull/1494 is merged and released
-                facet_attributes: config.searchkit.facet_attributes?.map((facet) =>
-                    typeof facet === 'string'
-                        ? facet
-                        : {
-                              facetResponse: ({ buckets }) => Object.fromEntries(buckets.map(({ key, doc_count }) => [key, doc_count])),
-                              ...facet,
-                          },
-                ),
-            }
+            return config.searchkit
         },
 
         getMiddlewares() {
@@ -105,11 +95,7 @@ export default {
                 createInsightsMiddleware({
                     insightsClient: null,
                     onEvent: (event) => {
-                        if (import.meta.env.SSR) {
-                            return
-                        }
-
-                        this.$el.nextSibling.dispatchEvent(
+                        this.$el?.nextSibling.dispatchEvent(
                             new CustomEvent('insights-event:' + event.insightsMethod, {
                                 bubbles: true,
                                 detail: { insightsEvent: event },
