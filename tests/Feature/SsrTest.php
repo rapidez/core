@@ -35,11 +35,23 @@ class SsrTest extends TestCase
         Eventy::addFilter('uncacheable.response', static fn ($response) => $response->header('X-Uncacheable', '1'));
     }
 
-    protected function getPackageProviders($app)
+    public static function urls(): array
     {
         return [
-            ...parent::getPackageProviders($app),
-            ElasticSearchServiceProvider::class,
+            'no parameters'     => ['/ssr-test', true],
+            'search and page'   => ['/ssr-test?q=drill&page=2', true],
+            'marketing'         => ['/ssr-test?utm_new=1&gclid=2', true],
+            'filter'            => ['/ssr-test?brand[0]=Bosch', false],
+            'filter with click' => ['/ssr-test?brand[0]=Bosch&gclid=2', false],
+        ];
+    }
+
+    public static function failures(): array
+    {
+        return [
+            'server is down' => [null, false],
+            'server is busy' => [503, false],
+            'template error' => [500, true],
         ];
     }
 
@@ -78,17 +90,6 @@ class SsrTest extends TestCase
         Http::assertSentCount($rendered ? 1 : 0);
     }
 
-    public static function urls(): array
-    {
-        return [
-            'no parameters'     => ['/ssr-test', true],
-            'search and page'   => ['/ssr-test?q=drill&page=2', true],
-            'marketing'         => ['/ssr-test?utm_new=1&gclid=2', true],
-            'filter'            => ['/ssr-test?brand[0]=Bosch', false],
-            'filter with click' => ['/ssr-test?brand[0]=Bosch&gclid=2', false],
-        ];
-    }
-
     #[Test]
     public function only_renders_for_ad_clicks_are_reused()
     {
@@ -118,12 +119,11 @@ class SsrTest extends TestCase
         $this->assertSame($cacheable, ! $response->headers->has('X-Uncacheable'));
     }
 
-    public static function failures(): array
+    protected function getPackageProviders($app)
     {
         return [
-            'server is down' => [null, false],
-            'server is busy' => [503, false],
-            'template error' => [500, true],
+            ...parent::getPackageProviders($app),
+            ElasticSearchServiceProvider::class,
         ];
     }
 
