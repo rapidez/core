@@ -29,7 +29,7 @@ class RenderVueServerSide
 
     public function __invoke(string $template, string $id): string
     {
-        if (! config('rapidez.ssr.enabled') || ! $ssr = $this->render($template)) {
+        if (! $this->shouldRender() || ! $ssr = $this->render($template)) {
             return $template;
         }
 
@@ -43,6 +43,12 @@ class RenderVueServerSide
         return '<!-- SSR: ' . e(json_encode($ssr['timings'] + ['php_total' => $ssr['php_total']])) . ' -->'
             . '<div v-pre data-ssr-listing="' . $id . '">' . $ssr['html'] . '</div>'
             . $template;
+    }
+
+    protected function shouldRender(): bool
+    {
+        return config('rapidez.ssr.enabled')
+            && ! array_diff(array_keys(request()->query()), config('rapidez.ssr.allowed_query_strings'));
     }
 
     protected function render(string $template): ?array

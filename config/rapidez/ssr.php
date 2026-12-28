@@ -14,4 +14,6 @@ return [
     'memory' => env('RAPIDEZ_SSR_MEMORY', 1024),
 
     'queue' => env('RAPIDEZ_SSR_QUEUE', 5),
+
+    'allowed_query_strings' => ['q', 'page'],
 ];
