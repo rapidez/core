@@ -16,4 +16,20 @@ return [
     'queue' => env('RAPIDEZ_SSR_QUEUE', 5),
 
     'allowed_query_strings' => ['q', 'page'],
+
+    'ignored_query_strings' => [
+        'utm_*',
+        'gad_*',
+        'gclid',
+        'gbraid',
+        'wbraid',
+        'dclid',
+        'srsltid',
+        '_gl',
+        'fbclid',
+        'msclkid',
+        'ttclid',
+    ],
+
+    'ignored_query_strings_cache' => env('RAPIDEZ_SSR_IGNORED_QUERY_STRINGS_CACHE', 300),
 ];

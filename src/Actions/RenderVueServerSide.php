@@ -7,6 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Rapidez\Core\Facades\Rapidez;
 use Rapidez\Core\Http\Controllers\ConfigController;
 use Throwable;
@@ -18,6 +19,8 @@ use Throwable;
 class RenderVueServerSide
 {
     protected static int $count = 0;
+
+    public function __construct(protected RememberSsrRender $rememberSsrRender) {}
 
     public function view(string $view, array $data = []): string
     {
@@ -47,36 +50,34 @@ class RenderVueServerSide
 
     protected function shouldRender(): bool
     {
-        return config('rapidez.ssr.enabled')
-            && ! array_diff(array_keys(request()->query()), config('rapidez.ssr.allowed_query_strings'));
+        return config('rapidez.ssr.enabled') && ! array_diff(
+            array_keys(request()->query()),
+            config('rapidez.ssr.allowed_query_strings'),
+            $this->ignoredQueryStrings(),
+        );
+    }
+
+    protected function ignoredQueryStrings(): array
+    {
+        return array_filter(
+            array_keys(request()->query()),
+            fn ($key) => Str::is(config('rapidez.ssr.ignored_query_strings'), $key),
+        );
     }
 
     protected function render(string $template): ?array
     {
         try {
-            $start = microtime(true);
+            $ignoredQueryStrings = $this->ignoredQueryStrings();
+            $payload = [
+                'url'      => request()->fullUrlWithoutQuery($ignoredQueryStrings),
+                'template' => $template,
+                'config'   => $this->config(),
+            ];
 
-            $response = Http::timeout(config('rapidez.ssr.timeout'))
-                ->post(rtrim(config('rapidez.ssr.url'), '/') . '/render', [
-                    'url'      => request()->fullUrl(),
-                    'template' => $template,
-                    'config'   => $this->config(),
-                ]);
-
-            if ($response->status() === 503) {
-                request()->attributes->set('rapidez-ssr-failed', true);
-                Log::warning('SSR skipped, too many renders are waiting');
-
-                return null;
-            }
-
-            if (! $response->successful()) {
-                report(new Exception('SSR failed: ' . $response->json('error', $response->body())));
-
-                return null;
-            }
-
-            return $response->json() + ['php_total' => round((microtime(true) - $start) * 1000)];
+            return $ignoredQueryStrings
+                ? ($this->rememberSsrRender)($payload, fn () => $this->requestRender($payload))
+                : $this->requestRender($payload);
         } catch (ConnectionException $e) {
             request()->attributes->set('rapidez-ssr-failed', true);
             report($e);
@@ -87,6 +88,29 @@ class RenderVueServerSide
 
             return null;
         }
+    }
+
+    protected function requestRender(array $payload): ?array
+    {
+        $start = microtime(true);
+
+        $response = Http::timeout(config('rapidez.ssr.timeout'))
+            ->post(rtrim(config('rapidez.ssr.url'), '/') . '/render', $payload);
+
+        if ($response->status() === 503) {
+            request()->attributes->set('rapidez-ssr-failed', true);
+            Log::warning('SSR skipped, too many renders are waiting');
+
+            return null;
+        }
+
+        if (! $response->successful()) {
+            report(new Exception('SSR failed: ' . $response->json('error', $response->body())));
+
+            return null;
+        }
+
+        return $response->json() + ['php_total' => round((microtime(true) - $start) * 1000)];
     }
 
     // The same config as config.js plus the per request frontend config.
