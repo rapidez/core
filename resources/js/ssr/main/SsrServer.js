@@ -67,7 +67,7 @@ export class SsrServer {
         } catch (error) {
             if (!abort.signal.aborted) {
                 console.error(error.message)
-                this.#sendJson(response, 500, { error: error.message })
+                this.#sendJson(response, error.status ?? 500, { error: error.message })
             }
         }
     }

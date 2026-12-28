@@ -48,7 +48,8 @@ class SsrProcess
 
         return [
             ...array_fill_keys(array_keys($inherited), false),
-            ...Arr::only($inherited, ['PATH', 'TZ', 'NODE_ENV', 'NODE_EXTRA_CA_CERTS']),
+            ...Arr::only($inherited, ['PATH', 'TZ', 'NODE_EXTRA_CA_CERTS']),
+            'NODE_ENV'              => config('app.debug') ? 'development' : 'production',
             'RAPIDEZ_SSR_PORT'      => parse_url(config('rapidez.ssr.url'), PHP_URL_PORT) ?: 13714,
             'RAPIDEZ_SSR_PROCESSES' => config('rapidez.ssr.processes'),
             'RAPIDEZ_SSR_MEMORY'    => config('rapidez.ssr.memory'),

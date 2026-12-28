@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import http from 'node:http'
+import process from 'node:process'
 import { before, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { RenderProcess } from '../../resources/js/ssr/main/RenderProcess.js'
 import { SsrServer } from '../../resources/js/ssr/main/SsrServer.js'
+
+process.argv[1] = fileURLToPath(new URL('./fixtures/renderer.js', import.meta.url))
+process.execArgv = []
 
 const pool = { isFull: false, render: async ({ template }) => ({ html: template }) }
 const authorized = { Authorization: 'Bearer secret' }
@@ -42,6 +48,18 @@ test('requests without the token or from a browser are refused', async () => {
 
 test('an invalid request gives an error', async () => {
     assert.equal((await render(authorized, 'invalid')).status, 500)
+})
+
+test('a stopped render process gives a different error than a template error', async (t) => {
+    const mock = t.mock.method(pool, 'render')
+
+    mock.mock.mockImplementationOnce(async () => new RenderProcess(128).render({ crash: true }, new AbortController().signal))
+    assert.equal((await render(authorized)).status, 502)
+
+    mock.mock.mockImplementationOnce(async () => {
+        throw new Error('Template error')
+    })
+    assert.equal((await render(authorized)).status, 500)
 })
 
 test('renders are refused when the pool is full', async (t) => {

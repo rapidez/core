@@ -4,6 +4,11 @@ import { RequestProxy } from './RequestProxy.js'
 
 const mainProcessOnly = ['--allow-child-process', '--allow-net']
 
+class RenderProcessStopped extends Error {
+    status = 502
+    message = 'The render process stopped'
+}
+
 export class RenderProcess {
     #child
     #exited
@@ -22,7 +27,7 @@ export class RenderProcess {
         })
         this.#child.on('error', (error) => console.error(error))
         this.#exited = new Promise((resolve, reject) => {
-            this.#child.once('exit', () => reject(new Error('The render process stopped')))
+            this.#child.once('exit', () => reject(new RenderProcessStopped()))
         })
         this.#ready = this.#waitFor('ready')
         this.#ready.catch(() => {})

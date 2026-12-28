@@ -43,6 +43,10 @@ class RequestSsrRender
             throw new SsrBusyException('SSR unavailable: too many renders are waiting');
         }
 
+        if ($response->status() === 502) {
+            throw new SsrUnavailableException('SSR unavailable: ' . $response->json('error'));
+        }
+
         if (! $response->successful()) {
             throw new Exception('SSR failed: ' . $response->json('error', $response->body()));
         }

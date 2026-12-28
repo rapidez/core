@@ -32,7 +32,6 @@ export class PageRenderer {
 
         app._context.components['ais-instant-search'] = SsrInstantSearch
         app.provide('$_rapidez_ssr', session)
-        app.config.warnHandler = () => {}
 
         return app
     }

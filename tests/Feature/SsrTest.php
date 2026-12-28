@@ -49,9 +49,10 @@ class SsrTest extends TestCase
     public static function failures(): array
     {
         return [
-            'server is down' => [null, false],
-            'server is busy' => [503, false],
-            'template error' => [500, true],
+            'server is down'         => [null, false],
+            'server is busy'         => [503, false],
+            'render process stopped' => [502, false],
+            'template error'         => [500, true],
         ];
     }
 
