@@ -6,6 +6,7 @@ const mainProcessOnly = ['--allow-child-process', '--allow-net']
 
 export class RenderProcess {
     #child
+    #exited
     #ready
 
     constructor(memoryLimit) {
@@ -20,6 +21,9 @@ export class RenderProcess {
             ],
         })
         this.#child.on('error', (error) => console.error(error))
+        this.#exited = new Promise((resolve, reject) => {
+            this.#child.once('exit', () => reject(new Error('The render process stopped')))
+        })
         this.#ready = this.#waitFor('ready')
         this.#ready.catch(() => {})
     }
@@ -65,9 +69,10 @@ export class RenderProcess {
     }
 
     #waitFor(type) {
-        return new Promise((resolve, reject) => {
+        const received = new Promise((resolve) => {
             this.#child.on('message', (message) => message?.type === type && resolve(message))
-            this.#child.once('exit', () => reject(new Error('The render process stopped')))
         })
+
+        return Promise.race([received, this.#exited])
     }
 }

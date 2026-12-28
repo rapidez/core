@@ -3,8 +3,10 @@ import { once } from 'node:events'
 import http from 'node:http'
 import process from 'node:process'
 import { after, test } from 'node:test'
+import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { RenderPool } from '../../resources/js/ssr/main/RenderPool.js'
+import { RenderProcess } from '../../resources/js/ssr/main/RenderProcess.js'
 
 process.argv[1] = fileURLToPath(new URL('./fixtures/renderer.js', import.meta.url))
 process.execArgv = ['--permission', '--allow-fs-read=*', '--allow-child-process']
@@ -31,6 +33,15 @@ test('every render gets a new process', async () => {
 test('a crashed render does not affect the next one', async () => {
     await assert.rejects(pool.render({ crash: true }, signal), /The render process stopped/)
     assert.ok((await pool.render({}, signal)).pid)
+})
+
+test('a process that died while waiting gives an error', async () => {
+    const renderProcess = new RenderProcess(128)
+    await setTimeout(500)
+    renderProcess.kill()
+    await setTimeout(100)
+
+    await assert.rejects(renderProcess.render({}, signal), /The render process stopped/)
 })
 
 test('the pool is full when the queue limit is reached', async () => {
