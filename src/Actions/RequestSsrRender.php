@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Rapidez\Core\Exceptions\SsrBusyException;
 use Rapidez\Core\Exceptions\SsrUnavailableException;
 
 class RequestSsrRender
@@ -19,7 +20,7 @@ class RequestSsrRender
     {
         $compressed = Cache::remember(
             'ssr-render-' . md5(json_encode($payload)),
-            config('rapidez.ssr.ignored_query_strings_cache'),
+            config('rapidez.ssr.cache_ttl'),
             fn () => base64_encode(gzcompress(json_encode($this->request($payload)))),
         );
 
@@ -38,7 +39,7 @@ class RequestSsrRender
         }
 
         if ($response->status() === 503) {
-            throw new SsrUnavailableException('SSR unavailable: too many renders are waiting');
+            throw new SsrBusyException('SSR unavailable: too many renders are waiting');
         }
 
         if (! $response->successful()) {
