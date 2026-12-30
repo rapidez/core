@@ -2,6 +2,7 @@
 
 namespace Rapidez\Core\Tests\Feature;
 
+use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Rapidez\Core\Models\Customer;
 use Rapidez\Core\Models\Product;
@@ -47,7 +48,6 @@ class ProductGroupPriceTest extends TestCase
 
         $this->assertGreaterThan(1, count($product['prices']));
         $this->assertCount(3, $product['tier_prices']);
-        $this->assertNull(config('frontend.hide_group_prices'));
     }
 
     #[Test]
@@ -61,7 +61,6 @@ class ProductGroupPriceTest extends TestCase
 
         $this->assertEquals([0], array_keys($product['prices']));
         $this->assertCount(1, $product['tier_prices']);
-        $this->assertTrue(config('frontend.hide_group_prices'));
     }
 
     protected function createTierPrices(): void
@@ -77,6 +76,7 @@ class ProductGroupPriceTest extends TestCase
         config()->set('app.key', 'base64:' . base64_encode(random_bytes(32)));
 
         $this->withoutVite()->get('catalog/product/view/id/10')->assertOk();
+        Cache::driver('rapidez:multi')->tags('config')->flush();
 
         return config('frontend.product');
     }

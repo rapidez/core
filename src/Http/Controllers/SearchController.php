@@ -2,11 +2,15 @@
 
 namespace Rapidez\Core\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Rapidez\Core\Models\Scopes\IsActiveScope;
 use Rapidez\Core\Models\SearchQuery;
+use TorMorten\Eventy\Facades\Eventy;
 
 class SearchController
 {
@@ -38,6 +42,28 @@ class SearchController
         $this->track($request);
 
         return response()->json(['success' => true]);
+    }
+
+    public function customer(Request $request): JsonResponse
+    {
+        abort_unless(config('rapidez.system.proxy_customer_search'), 404);
+
+        $response = Http::withBody($request->getContent())->post(config('rapidez.es_url') . '/_msearch');
+        $data = $response->object();
+
+        collect($data->responses ?? [])
+            ->flatMap(fn (object $result) => $result->hits->hits ?? [])
+            ->filter(fn (object $hit) => isset($hit->_source))
+            ->each(function (object $hit) {
+                $hit->_source->encrypted = (object) collect($hit->_source->encrypted ?? [])
+                    ->map(fn (string $value) => rescue(fn () => json_decode(Crypt::decryptString($value))))
+                    ->all();
+
+                $hit->_source = Eventy::filter('search.customer', $hit->_source, auth('magento-customer')->user());
+                unset($hit->_source->encrypted);
+            });
+
+        return response()->json($data, $response->status());
     }
 
     public function track(Request $request): SearchQuery

@@ -17,6 +17,8 @@ class ConfigController
         $config = array_merge(
             $this->getExposedConfigValues(),
             $this->getConfig(),
+            config('rapidez.system.hide_group_prices') ? ['hide_group_prices' => true] : [],
+            config('rapidez.system.proxy_customer_search') ? ['proxy_customer_search' => true] : [],
         );
 
         return response()->view(

@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Laravel\Scout\Searchable as ScoutSearchable;
 use OpenSearch\Client as OpenSearchClient;
 use Rapidez\Core\Index\WithDefaultAnalyzer;
+use Rapidez\Core\Index\WithEncrypted;
 use Rapidez\Core\Index\WithSynonyms;
 use Rapidez\ScoutElasticSearch\Creator\Helper;
 use Rapidez\ScoutElasticSearch\Creator\ProxyClient;
@@ -63,7 +64,11 @@ trait Searchable
     {
         $synonymFields = Eventy::filter('index.' . static::getModelName() . '.synonym-fields', static::synonymFields());
 
-        return static::filter('mapping', [...static::indexMapping(), [WithSynonyms::class, 'fields' => $synonymFields]]);
+        return static::filter('mapping', [
+            ...static::indexMapping(),
+            [WithSynonyms::class, 'fields' => $synonymFields],
+            WithEncrypted::class,
+        ]);
     }
 
     public static function getIndexSettings(): array

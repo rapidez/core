@@ -1,6 +1,7 @@
 <script>
 import Client from '@searchkit/instantsearch-client'
 import Searchkit, { RelevanceQueryMatch } from 'searchkit'
+import { token } from '../../stores/useUser'
 import { instantsearchMiddlewares } from '../../stores/useInstantsearchMiddlewares'
 import { relevanceQueryModifiers } from '../../stores/useRelevanceQueryModifiers'
 import { createInsightsMiddleware } from 'instantsearch.js/es/middlewares/createInsightsMiddleware'
@@ -12,26 +13,45 @@ export default {
         requestCount: 0,
     }),
     async mounted() {
-        this.searchkit = await this.initSearchkit()
-        this.searchClient = await this.initSearchClient()
+        await this.initSearch()
+        this.$watch('customerToken', async () => {
+            this.searchClient = null
+            await this.$nextTick()
+            await this.initSearch()
+        })
     },
     methods: {
+        async initSearch() {
+            this.searchkit = await this.initSearchkit()
+            this.searchClient = await this.initSearchClient()
+        },
+
+        getConnection() {
+            if (this.customerToken) {
+                return {
+                    host: window.url('/api/search'),
+                    headers: { Authorization: `Bearer ${this.customerToken}` },
+                }
+            }
+
+            let url = new URL(config.es_url)
+
+            return {
+                host: url.origin,
+                auth: {
+                    username: url.username,
+                    password: url.password,
+                },
+            }
+        },
+
         async initSearchClient() {
             return Client(this.searchkit, await this.getInstantSearchClientConfig())
         },
 
         async initSearchkit() {
-            let url = new URL(config.es_url)
-
             return new Searchkit({
-                connection: {
-                    host: url.origin,
-                    auth: {
-                        username: url.username,
-                        password: url.password,
-                    },
-                },
-
+                connection: this.getConnection(),
                 search_settings: await this.getSearchSettings(),
             })
         },
@@ -43,6 +63,9 @@ export default {
                         return searchRequests.map((sr) => {
                             sr.request.params.highlightPreTag = '<mark>'
                             sr.request.params.highlightPostTag = '</mark>'
+                            if (this.customerToken) {
+                                sr.body._source?.includes?.push('encrypted')
+                            }
                             return sr
                         })
                     },
@@ -82,6 +105,10 @@ export default {
         },
     },
     computed: {
+        customerToken() {
+            return config.proxy_customer_search ? token.value : null
+        },
+
         middlewares() {
             return [
                 createInsightsMiddleware({
