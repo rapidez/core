@@ -64,6 +64,7 @@ class ConfigController
             'locale'               => Rapidez::config('general/locale/code', 'en_US'),
             'price_includes_tax'   => (bool) Rapidez::config('tax/calculation/price_includes_tax'),
             'recaptcha'            => Rapidez::config('recaptcha_frontend/type_recaptcha_v3/public_key', null, true),
+            'recaptcha_mutations'  => $this->getRecaptchaMutations(),
             'redirect_cart'        => (bool) Rapidez::config('checkout/cart/redirect_to_cart'),
             'street_lines'         => Rapidez::config('customer/address/street_lines', 2),
             'show_swatches'        => (bool) Rapidez::config('catalog/frontend/show_swatches_in_product_list'),
@@ -71,6 +72,28 @@ class ConfigController
             // Compadre config data
             'collapsed_attributes' => explode(',', Rapidez::config('rapidez/catalog/collapsed_attributes', '')),
         ];
+    }
+
+    public function getRecaptchaMutations(): array
+    {
+        return collect([
+            'applyCouponToCart'             => 'coupon_code',
+            'changeCustomerPassword'        => 'customer_edit',
+            'createCustomer'                => 'customer_create',
+            'createCustomerV2'              => 'customer_create',
+            'createPayflowProToken'         => 'paypal_payflowpro',
+            'createProductReview'           => 'product_review',
+            'generateCustomerToken'         => 'customer_login',
+            'placeOrder'                    => 'place_order',
+            'requestPasswordResetEmail'     => 'customer_forgot_password',
+            'resendConfirmationEmail'       => 'resend_confirmation_email',
+            'resetPassword'                 => 'customer_forgot_password',
+            'setPaymentMethodAndPlaceOrder' => 'place_order',
+            'subscribeEmailToNewsletter'    => 'newsletter',
+        ])
+            ->filter(fn ($location) => Rapidez::config('recaptcha_frontend/type_for/' . $location) === 'recaptcha_v3')
+            ->keys()
+            ->toArray();
     }
 
     public function getSwatches(): array

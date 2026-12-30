@@ -1,6 +1,7 @@
 import { fetchCart } from './stores/useCart.js'
 import { addFetch } from './stores/useFetches.js'
 import { mask } from './stores/useMask.js'
+import { getRecaptchaToken, needsRecaptcha } from './stores/useRecaptcha.js'
 import { token } from './stores/useUser.js'
 import { get } from '@vueuse/core'
 
@@ -144,6 +145,7 @@ export const magentoGraphQL = (window.magentoGraphQL = async (
             Authorization: token.value ? `Bearer ${token.value}` : null,
             'Content-Type': 'application/json',
             ...(options?.headers || {}),
+            ...(!options?.headers?.['X-ReCaptcha'] && needsRecaptcha(query) ? { 'X-ReCaptcha': await getRecaptchaToken() } : {}),
         },
         body: JSON.stringify({
             query: query,
