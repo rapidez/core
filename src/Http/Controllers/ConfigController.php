@@ -17,9 +17,6 @@ class ConfigController
         $config = array_merge(
             $this->getExposedConfigValues(),
             $this->getConfig(),
-            config('rapidez.system.hide_group_prices') ? ['hide_group_prices' => true] : [],
-            config('rapidez.system.proxy_customer_search') ? ['proxy_customer_search' => true] : [],
-            config('rapidez.system.proxy_guest_search') ? ['proxy_guest_search' => true] : [],
         );
 
         return response()->view(
@@ -58,6 +55,10 @@ class ConfigController
             'searchkit'                    => $this->getSearchkitConfig(),
             'show_customer_address_fields' => $this->getCustomerAddressFields(),
             'swatches'                     => $this->getSwatches(),
+
+            'hide_group_prices'     => config('rapidez.system.hide_group_prices'),
+            'proxy_customer_search' => config('rapidez.system.proxy_customer_search'),
+            'proxy_guest_search'    => config('rapidez.system.proxy_guest_search'),
 
             // Magento config data
             'currency'             => Rapidez::config('currency/options/default'),
