@@ -24,6 +24,8 @@ Route::middleware('api')->prefix('api')->group(function () {
 
     Route::post('track/product/{productId}', [config('rapidez.routing.controllers.product'), 'track']);
 
+    Route::get('product/{productId}/prices', [config('rapidez.routing.controllers.product'), 'prices'])->middleware('auth:magento-customer');
+
     Route::post('get-checkout-url', GetSignedCheckoutController::class)->middleware(VerifyAdminToken::class);
 
     Route::prefix('admin')->middleware(VerifyAdminToken::class)->group(function () {

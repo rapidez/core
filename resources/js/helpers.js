@@ -1,3 +1,4 @@
+import { groupPrices } from './stores/useGroupPrices'
 import { user } from './stores/useUser'
 
 window.truncate = function (value, limit) {
@@ -18,15 +19,17 @@ window.price = function (value, extra = {}) {
 
 window.productPrice = function (product) {
     let groupId = user?.value?.group_id ?? 0
+    let prices = groupPrices.value[product.entity_id]?.prices ?? product.prices
     // Tier price only gets set if there is a specific price for the current group id with quantity 0 set
-    let price = product.prices?.[groupId]?.tier_price ? product.prices[groupId].tier_price : product.price
+    let price = prices?.[groupId]?.tier_price ? prices[groupId].tier_price : product.price
 
     return price
 }
 
 window.productSpecialPrice = function (product) {
     let groupId = user?.value?.group_id
-    let specialPrice = groupId ? product.prices?.[groupId]?.min_price : product.special_price
+    let prices = groupPrices.value[product.entity_id]?.prices ?? product.prices
+    let specialPrice = groupId ? prices?.[groupId]?.min_price : product.special_price
 
     return window.productPrice(product) > specialPrice ? specialPrice : null
 }

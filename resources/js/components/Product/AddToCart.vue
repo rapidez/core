@@ -1,5 +1,6 @@
 <script>
 import { GraphQLError } from '../../fetch'
+import { groupPrices } from '../../stores/useGroupPrices'
 import { user } from '../../stores/useUser'
 import { mask, refreshMask } from '../../stores/useMask'
 import { reactive } from 'vue'
@@ -544,7 +545,7 @@ export default {
         tierPrices() {
             // Filter out non-matching customer group and calculate price for percentage types.
             const tierPrices =
-                this.product?.tier_prices
+                (groupPrices.value[this.product?.entity_id]?.tier_prices ?? this.product?.tier_prices)
                     ?.filter?.((price) => price.all_groups || price.customer_group_id === Number(user.value?.group_id ?? 0))
                     ?.map?.((tier_price) => {
                         const tier_price_copy = reactive({ ...tier_price })

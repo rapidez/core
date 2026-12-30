@@ -2,6 +2,7 @@
 
 namespace Rapidez\Core\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -206,6 +207,17 @@ class Product extends Model
             'entity_id',
             'entity_id'
         )->whereIn('website_id', [0, config('rapidez.website')]);
+    }
+
+    public function scopeWithGroupPrices(Builder $query, array $groupIds): void
+    {
+        $forGroups = fn ($query) => $query->whereIn('customer_group_id', $groupIds);
+
+        $query->with([
+            'prices'          => $forGroups,
+            'children.prices' => $forGroups,
+            'tierPrices'      => $forGroups,
+        ]);
     }
 
     public function fixedProductTaxes(): HasMany
