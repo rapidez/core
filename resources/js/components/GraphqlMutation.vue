@@ -2,6 +2,7 @@
 import { useDebounceFn } from '@vueuse/core'
 import { GraphQLError, combiningGraphQL, magentoGraphQL } from '../fetch'
 import { deepMerge, objectDiff } from '../helpers/object'
+import { getRecaptchaToken } from '../stores/useRecaptcha'
 
 export default {
     props: {
@@ -239,13 +240,7 @@ export default {
         },
 
         getReCaptchaToken() {
-            return new Promise((res, rej) => {
-                grecaptcha.ready(function () {
-                    grecaptcha.execute(window.config.recaptcha, { action: 'submit' }).then(function (token) {
-                        return res(token)
-                    })
-                })
-            })
+            return getRecaptchaToken()
         },
     },
     computed: {
