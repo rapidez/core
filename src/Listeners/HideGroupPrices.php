@@ -29,8 +29,8 @@ class HideGroupPrices
             ];
         }, 100);
 
-        Eventy::addFilter('search.customer', function (object $product, Customer $customer) {
-            if (! isset($product->encrypted->group_prices)) {
+        Eventy::addFilter('search.result', function (object $product, ?Customer $customer) {
+            if (! $customer || ! isset($product->encrypted->group_prices)) {
                 return $product;
             }
 

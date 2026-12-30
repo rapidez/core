@@ -1,7 +1,9 @@
 @props(['rootPath' => null])
 
 @pushOnce('head', 'es_url-preconnect')
-    <link rel="preconnect" href="{{ config('rapidez.es_url') }}">
+    @unless (config('rapidez.system.proxy_guest_search'))
+        <link rel="preconnect" href="{{ config('rapidez.es_url') }}">
+    @endunless
     @vite(vite_filename_paths(['Listing.vue', 'InstantSearch', 'instantsearch-components']))
 @endPushOnce
 

@@ -42,8 +42,20 @@ class ProductGroupPriceIndexTest extends TestCase
     }
 
     #[Test]
-    public function the_customer_search_is_disabled_by_default()
+    public function the_search_proxy_is_disabled_by_default()
     {
+        $this->postJson('api/search/_msearch')->assertNotFound();
+        $this->searchAsCustomer()->assertNotFound();
+    }
+
+    #[Test]
+    public function guests_can_search_through_the_proxy_without_customers()
+    {
+        config()->set('rapidez.system.proxy_guest_search', true);
+
+        Http::fake(['*/_msearch' => Http::response(['responses' => [['hits' => ['hits' => [['_source' => ['name' => 'Bag', 'encrypted' => ['prices' => 'secret']]]]]]]])]);
+
+        $this->postJson('api/search/_msearch')->assertOk()->assertJsonPath('responses.0.hits.hits.0._source', ['name' => 'Bag']);
         $this->searchAsCustomer()->assertNotFound();
     }
 

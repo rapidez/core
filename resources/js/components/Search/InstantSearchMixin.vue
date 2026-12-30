@@ -14,7 +14,7 @@ export default {
     }),
     async mounted() {
         await this.initSearch()
-        this.$watch('customerToken', async () => {
+        this.$watch('proxyHeaders', async () => {
             this.searchClient = null
             await this.$nextTick()
             await this.initSearch()
@@ -27,10 +27,10 @@ export default {
         },
 
         getConnection() {
-            if (this.customerToken) {
+            if (this.proxyHeaders) {
                 return {
                     host: window.url('/api/search'),
-                    headers: { Authorization: `Bearer ${this.customerToken}` },
+                    headers: this.proxyHeaders,
                 }
             }
 
@@ -63,7 +63,7 @@ export default {
                         return searchRequests.map((sr) => {
                             sr.request.params.highlightPreTag = '<mark>'
                             sr.request.params.highlightPostTag = '</mark>'
-                            if (this.customerToken) {
+                            if (this.proxyHeaders) {
                                 sr.body._source?.includes?.push('encrypted')
                             }
                             return sr
@@ -105,8 +105,12 @@ export default {
         },
     },
     computed: {
-        customerToken() {
-            return config.proxy_customer_search ? token.value : null
+        proxyHeaders() {
+            if (token.value) {
+                return config.proxy_customer_search ? { Authorization: `Bearer ${token.value}` } : null
+            }
+
+            return config.proxy_guest_search ? {} : null
         },
 
         middlewares() {

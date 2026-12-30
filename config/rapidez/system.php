@@ -25,9 +25,15 @@ return [
     // Should the stock qty be exposed and indexed within Elasticsearch?
     'expose_stock' => false,
 
+    // Should group prices be encrypted in the index?
+    // Note that to unencrypt these, you need to proxy the search through Laravel.
     'hide_group_prices' => false,
 
+    // Should the search be proxied through Laravel for logged-in customers?
     'proxy_customer_search' => false,
+
+    // Should the search be proxied through Laravel for guests as well?
+    'proxy_guest_search' => false,
 
     'standalone_checkout' => [
         // What cache store should be used to store temporary standalone checkout credentials

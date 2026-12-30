@@ -20,7 +20,7 @@ Route::middleware('api')->prefix('api')->group(function () {
             'throttle:search-analytics',
         ]);
 
-    Route::post('search/_msearch', [SearchController::class, 'customer'])->middleware('auth:magento-customer');
+    Route::post('search/_msearch', [SearchController::class, 'proxy']);
 
     Route::get('order', OrderController::class);
 

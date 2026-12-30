@@ -44,9 +44,11 @@ class SearchController
         return response()->json(['success' => true]);
     }
 
-    public function customer(Request $request): JsonResponse
+    public function proxy(Request $request): JsonResponse
     {
-        abort_unless(config('rapidez.system.proxy_customer_search'), 404);
+        $customer = auth('magento-customer')->user();
+
+        abort_unless(config($customer ? 'rapidez.system.proxy_customer_search' : 'rapidez.system.proxy_guest_search'), 404);
 
         $response = Http::withBody($request->getContent())->post(config('rapidez.es_url') . '/_msearch');
         $data = $response->object();
@@ -54,12 +56,12 @@ class SearchController
         collect($data->responses ?? [])
             ->flatMap(fn (object $result) => $result->hits->hits ?? [])
             ->filter(fn (object $hit) => isset($hit->_source))
-            ->each(function (object $hit) {
+            ->each(function (object $hit) use ($customer) {
                 $hit->_source->encrypted = (object) collect($hit->_source->encrypted ?? [])
                     ->map(fn (string $value) => rescue(fn () => json_decode(Crypt::decryptString($value))))
                     ->all();
 
-                $hit->_source = Eventy::filter('search.customer', $hit->_source, auth('magento-customer')->user());
+                $hit->_source = Eventy::filter('search.result', $hit->_source, $customer);
                 unset($hit->_source->encrypted);
             });
 
