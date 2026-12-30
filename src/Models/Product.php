@@ -293,9 +293,8 @@ class Product extends Model
                 ->user()
                 ?->group_id ?: 0;
 
-            $price = $this
-                ->prices
-                ->firstWhere('customer_group_id', $customerGroupId);
+            $price = $this->prices->firstWhere('customer_group_id', $customerGroupId)
+                ?? $this->prices->firstWhere('customer_group_id', 0);
 
             if ($price === null) {
                 return $value?->value;
@@ -327,10 +326,9 @@ class Product extends Model
 
             // We're using the price index table that
             // handles the special from/to dates.
-            $specialPrice = $this
-                ->prices
-                ->firstWhere('customer_group_id', $customerGroupId)
-                ?->min_price;
+            $price = $this->prices->firstWhere('customer_group_id', $customerGroupId)
+                ?? $this->prices->firstWhere('customer_group_id', 0);
+            $specialPrice = $price?->min_price;
 
             if ($specialPrice === null) {
                 return null;
