@@ -49,7 +49,6 @@ class ProductGroupPriceTest extends TestCase
 
         $this->assertGreaterThan(1, count($product['prices']));
         $this->assertCount(3, $product['tier_prices']);
-        $this->assertNull(config('frontend.hide_group_prices'));
     }
 
     #[Test]
@@ -64,7 +63,6 @@ class ProductGroupPriceTest extends TestCase
         $this->assertEquals([0], array_keys($product['prices']));
         $this->assertEquals(24, $product['special_price']);
         $this->assertCount(1, $product['tier_prices']);
-        $this->assertTrue(config('frontend.hide_group_prices'));
     }
 
     #[Test]

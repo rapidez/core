@@ -42,6 +42,7 @@ use Rapidez\Core\Listeners\Healthcheck\ElasticsearchHealthcheck;
 use Rapidez\Core\Listeners\Healthcheck\MagentoSettingsHealthcheck;
 use Rapidez\Core\Listeners\Healthcheck\ModelsHealthcheck;
 use Rapidez\Core\Listeners\Healthcheck\OpensearchHealthcheck;
+use Rapidez\Core\Listeners\HideGroupPrices;
 use Rapidez\Core\Listeners\ReportProductView;
 use Rapidez\Core\Listeners\UpdateLatestIndexDate;
 use Rapidez\Core\Listeners\WarmProductMappings;
@@ -300,6 +301,7 @@ elseif (!app()->environment('production')) { echo 'Turbo frame \"' . {$frame} .'
         ElasticsearchHealthcheck::register();
         OpensearchHealthcheck::register();
         UpdateLatestIndexDate::register();
+        HideGroupPrices::register();
 
         return $this;
     }

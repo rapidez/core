@@ -56,6 +56,10 @@ class ConfigController
             'show_customer_address_fields' => $this->getCustomerAddressFields(),
             'swatches'                     => $this->getSwatches(),
 
+            'hide_group_prices'     => config('rapidez.system.hide_group_prices'),
+            'proxy_customer_search' => config('rapidez.system.proxy_customer_search'),
+            'proxy_guest_search'    => config('rapidez.system.proxy_guest_search'),
+
             // Magento config data
             'currency'             => Rapidez::config('currency/options/default'),
             'default_country'      => Rapidez::config('general/country/default', 'NL'),

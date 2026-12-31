@@ -27,10 +27,6 @@ class ProductController
             ])
             ->findOrFail($productId);
 
-        if (config('rapidez.system.hide_group_prices')) {
-            config(['frontend.hide_group_prices' => true]);
-        }
-
         $attributes = [
             'entity_id',
             'name',
