@@ -2,6 +2,7 @@
 
 namespace Rapidez\Core\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -208,6 +209,17 @@ class Product extends Model
         )->whereIn('website_id', [0, config('rapidez.website')]);
     }
 
+    public function scopeWithGroupPrices(Builder $query, array $groupIds): void
+    {
+        $forGroups = fn ($query) => $query->whereIn('customer_group_id', $groupIds);
+
+        $query->with([
+            'prices'          => $forGroups,
+            'children.prices' => $forGroups,
+            'tierPrices'      => $forGroups,
+        ]);
+    }
+
     public function fixedProductTaxes(): HasMany
     {
         return $this->hasMany(
@@ -281,9 +293,8 @@ class Product extends Model
                 ->user()
                 ?->group_id ?: 0;
 
-            $price = $this
-                ->prices
-                ->firstWhere('customer_group_id', $customerGroupId);
+            $price = $this->prices->firstWhere('customer_group_id', $customerGroupId)
+                ?? $this->prices->firstWhere('customer_group_id', 0);
 
             if ($price === null) {
                 return $value?->value;
@@ -315,10 +326,9 @@ class Product extends Model
 
             // We're using the price index table that
             // handles the special from/to dates.
-            $specialPrice = $this
-                ->prices
-                ->firstWhere('customer_group_id', $customerGroupId)
-                ?->min_price;
+            $price = $this->prices->firstWhere('customer_group_id', $customerGroupId)
+                ?? $this->prices->firstWhere('customer_group_id', 0);
+            $specialPrice = $price?->min_price;
 
             if ($specialPrice === null) {
                 return null;

@@ -20,11 +20,16 @@ class ProductController
         $product = $productModel::query()
             ->withEventyGlobalScopes('productpage.scopes')
             ->with(['tierPrices'])
+            ->when(config('rapidez.system.hide_group_prices'), fn ($query) => $query->withGroupPrices([0]))
             ->whereInAttribute('visibility', [
                 Visibility::Catalog->value,
                 Visibility::Both->value,
             ])
             ->findOrFail($productId);
+
+        if (config('rapidez.system.hide_group_prices')) {
+            config(['frontend.hide_group_prices' => true]);
+        }
 
         $attributes = [
             'entity_id',
@@ -87,6 +92,25 @@ class ProductController
         return $response
             ->setEtag(md5($response->getContent() ?? ''))
             ->setLastModified($product->updated_at);
+    }
+
+    public function prices(int $productId)
+    {
+        abort_unless(config('rapidez.system.hide_group_prices'), 404);
+
+        $productModel = config('rapidez.models.product');
+
+        /** @var \Rapidez\Core\Models\Product $product */
+        $product = $productModel::withOnly([])
+            ->withGroupPrices([0, auth('magento-customer')->user()->group_id])
+            ->findOrFail($productId);
+
+        return $product->children
+            ->mapWithKeys(fn ($child) => [$child->entity_id => ['prices' => $child->prices->keyBy('customer_group_id')]])
+            ->put($product->entity_id, [
+                'prices'      => $product->prices->keyBy('customer_group_id'),
+                'tier_prices' => $product->tierPrices,
+            ]);
     }
 
     public function track(int $productId)

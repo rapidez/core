@@ -11,7 +11,7 @@
             @include('rapidez::product.partials.super-attributes')
             @include('rapidez::product.partials.options')
 
-            @includeWhen($product->tierPrices->count(), 'rapidez::product.partials.tier-prices')
+            @includeWhen($product->tierPrices->count() || config('rapidez.system.hide_group_prices'), 'rapidez::product.partials.tier-prices')
 
             @if ($product->qty <= 0 && $product->stock->backorders === Rapidez\Core\Enums\Backorders::Notify->value)
                 <div class="flex gap-2">
