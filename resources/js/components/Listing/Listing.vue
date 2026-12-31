@@ -89,7 +89,7 @@ export default {
         },
 
         sortOptions() {
-            let groupId = user?.value?.group_id || 0
+            let groupId = config.hide_group_prices ? 0 : user?.value?.group_id || 0
             let sorting = structuredClone(config.searchkit.sorting)
             let field = 'prices.' + groupId + '.min_price'
 
