@@ -141,11 +141,15 @@ export default {
     },
 
     methods: {
-        async mutateFn() {
+        mutateFn() {
             if (this.running && JSON.stringify(this.data) === JSON.stringify(this.runningVariables)) {
-                return
+                return this.currentMutation
             }
 
+            return (this.currentMutation = this.runMutation())
+        },
+
+        async runMutation() {
             this.running = true
             this.error = false
 
