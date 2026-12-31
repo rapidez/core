@@ -49,7 +49,7 @@ document.addEventListener('vue:loaded', function (event) {
                     resolveFn()
                 }
 
-                if (sequential) {
+                if (sequential || element.getAttribute('partial-submit') === 'first') {
                     await createdPromise
                 }
 
