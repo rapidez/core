@@ -5,10 +5,12 @@
                 <div class="lg:max-xl:max-w-36">
                     {!! $groupedProduct->name !!}
                     <div class="flex items-center space-x-3 font-bold mr-auto">
-                        <div>{{ price($groupedProduct->special_price ?: $groupedProduct->price) }}</div>
-                        @if ($groupedProduct->special_price)
-                            <div class="line-through">{{ price($groupedProduct->price) }}</div>
-                        @endif
+                        <div v-txt="price(addToCart.specialPrice || addToCart.price)">
+                            {{ price($groupedProduct->special_price ?: $groupedProduct->price) }}
+                        </div>
+                        <div class="line-through" v-if="addToCart.specialPrice" v-txt="price(addToCart.price)">
+                            {{ $groupedProduct->special_price ? price($groupedProduct->price) : '' }}
+                        </div>
                     </div>
                 </div>
 

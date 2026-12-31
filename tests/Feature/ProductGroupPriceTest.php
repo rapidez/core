@@ -3,6 +3,7 @@
 namespace Rapidez\Core\Tests\Feature;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Rapidez\Core\Models\Customer;
 use Rapidez\Core\Models\Product;
@@ -60,7 +61,34 @@ class ProductGroupPriceTest extends TestCase
         $product = $this->actingAsGroup(2)->productFromPage();
 
         $this->assertEquals([0], array_keys($product['prices']));
+        $this->assertEquals(24, $product['special_price']);
         $this->assertCount(1, $product['tier_prices']);
+    }
+
+    #[Test]
+    public function the_order_endpoint_has_all_group_prices_by_default()
+    {
+        $this->assertGreaterThan(2, count($this->productFromOrder()['prices']));
+    }
+
+    #[Test]
+    public function the_order_endpoint_only_has_the_prices_of_the_own_group_when_hidden()
+    {
+        config()->set('rapidez.system.hide_group_prices', true);
+
+        $product = $this->actingAsGroup(2)->productFromOrder();
+
+        $this->assertEqualsCanonicalizing([0, 2], array_column($product['prices'], 'customer_group_id'));
+    }
+
+    #[Test]
+    public function the_order_endpoint_only_has_the_guest_prices_for_guests_when_hidden()
+    {
+        config()->set('rapidez.system.hide_group_prices', true);
+
+        $product = $this->productFromOrder();
+
+        $this->assertEquals([0], array_column($product['prices'], 'customer_group_id'));
     }
 
     protected function createTierPrices(): void
@@ -79,6 +107,13 @@ class ProductGroupPriceTest extends TestCase
         Cache::driver('rapidez:multi')->tags('config')->flush();
 
         return config('frontend.product');
+    }
+
+    protected function productFromOrder(): array
+    {
+        DB::table('quote_id_mask')->insert(['quote_id' => 1, 'masked_id' => 'test-mask']);
+
+        return $this->withToken('test-mask')->getJson('api/order')->assertOk()->json('sales_order_items.0.product');
     }
 
     protected function actingAsGroup(int $groupId): static
